@@ -60,3 +60,13 @@ test('Telegram: ұзын код бірінші, «ДЖТАНГЛ TOEFL» мен 
   const d = parseTelegram('SP-3, Дүниежүзі тарихы, ДЖТАНГЛ TOEFL және ГЕОДЖТ, 5-ай 1-апта', 'ls', catalog).draft;
   assert.deepEqual(d.combos.sort(), ['c_djtangl_toefl', 'c_geodjt']);
 });
+
+test('ЛС: ағым кодындағы ТЕХ / ГУМ ескерілмейді, МС комбинация емес', async () => {
+  const { parseAgym, resolveAgym } = await import('../lib/merge-ls.js');
+  assert.deepEqual(parseAgym('МС-1 ТЕХ'), [{ code: 'МС', n: 1 }]);
+  assert.deepEqual(parseAgym('МС-3 ГУМ'), [{ code: 'МС', n: 3 }]);
+  assert.deepEqual(parseAgym('ТЕХНИКА-2'), [{ code: 'ТЕХНИКА', n: 2 }]);
+  const r = resolveAgym({ agym: 'МС-1 ГУМ' }, { streamId: 'sp1', config: {}, comboIds: new Set(), comboByCode: new Map() });
+  assert.equal(r.stream, 'sp1');
+  assert.deepEqual(r.unknown, []);
+});
