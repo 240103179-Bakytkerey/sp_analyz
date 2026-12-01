@@ -760,7 +760,7 @@ function btComboCard(b, s) {
     '<div class="btSubjScore"><b>' + fmtNum(s.avg) + '</b>' + (isNum(s.max) ? '<span>/' + fmtNum(s.max) + '</span>' : '') + '<small>пәннің орта балы</small>' + minChip(s.min, s.max) +
     '<span class="btSubjDyn">' + dynChip(s.dynamics, s.dynamics && s.dynamics.score, { bt: true }) + '</span></div>' +
     (s.top3.length ? '<p class="blockTitle sub">Пән бойынша ТОП-3</p>' + topList(s.top3) : '') + '</div></div>' +
-    (s.hardTopics.length ? '<p class="blockTitle sub">Жалпылама талдау</p>' + richText(s.hardTopics.join('\n')) : '') +
+    (s.hardTopics.length ? '<p class="blockTitle sub">Жалпылама талдау</p><ul class="plain">' + s.hardTopics.map(function (x) { return '<li>' + inline(x) + '</li>'; }).join('') + '</ul>' : '') +
     mentorHTML('Ұсыныс', s.recommendation, 'tips') + '</article>';
 }
 /** Негізгі пәннің (МС / ТАРИХ) беті: комбинациялардың ортақ балы (өзі есептеледі), санақтар, комбо бойынша балл, жалпылама талдау, ұсыныс. */
@@ -782,7 +782,7 @@ function btCoreAct(c, i) {
       return '<tr><th>' + esc(x.code) + '</th><td>' + fmtNum(x.avg) + '<small>/' + c.max + '</small>' + (isNum(x.prev) ? ' <small title="Алдыңғы БТ: ' + fmtNum(x.prev) + '">' + (x.avg > x.prev ? '▲' : x.avg < x.prev ? '▼' : '=') + '</small>' : '') + '</td>' +
         c.countLabels.map(function (k) { var v = (x.counts || {})[k[0]]; return '<td>' + (isNum(v) ? fmtInt(v) : '—') + '</td>'; }).join('') + '</tr>';
     }).join('') + '<tr class="totalRow"><th>Барлығы</th><td><b>' + fmtNum(c.avg) + '</b><small>/' + c.max + '</small></td>' + c.countLabels.map(function (k) { var v = c.counts[k[0]]; return '<td><b>' + (isNum(v) ? fmtInt(v) : '—') + '</b></td>'; }).join('') + '</tr></tbody></table></div>' : '') +
-    mentorHTML('Жалпылама талдау', c.hardTopics.join('\n')) +
+    (c.hardTopics.length ? '<div class="mentorBlock"><p class="blockTitle">Жалпылама талдау</p><ul class="plain">' + c.hardTopics.map(function (x) { return '<li>' + inline(x) + '</li>'; }).join('') + '</ul></div>' : '') +
     mentorHTML('Ұсыныс', c.recommendation, 'tips') + btMeta(c) + '</div>' + photoHTML(t, subj, i) + ACT_CLOSE;
 }
 /** Мұғалім пәнінің комбинациялар бойынша ортақ балы: тапсырған оқушылар санымен салмақталады (белгісіз болса — жай орташа).
