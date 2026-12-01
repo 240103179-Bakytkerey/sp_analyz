@@ -669,11 +669,11 @@ function stPanel(e, i) {
           return '<tr class="grpRow"><td>' + esc(g.name) + '</td><td>' + fmtNum(g.score) + (isNum(x.max) ? '<small>/' + fmtNum(x.max) + '</small>' : '') + '</td><td>' + fmtInt(g.submitted) + (isNum(g.total) ? '<small>/' + fmtInt(g.total) + '</small>' : '') + '</td><td><small>топтың орта балы</small></td></tr>';
         }).join('') + '</tbody>' : '');
     }).join('') + '</table></div>' : '') +
-    retakeListHTML(e) +
     (F.combo !== 'all' && m.note ? mentorHTML('Комбинация бойынша талдау', m.note) : '') +
-    // Тақырыптар мен ұсыныс — алдымен, қиын болған тапсырмалар — ең соңында.
+    // Рет: тақырыптар мен ұсыныс → қайта тапсыруға қалғандар → қиын болған тапсырмалар (ең соңында).
     (e.data.topics && e.data.topics.length ? '<p class="meta">Тақырыптар: ' + e.data.topics.map(esc).join(' · ') + '</p>' : '') +
     mentorHTML('Келесі аптаға ұсыныс', e.data.mentor.recommendation, 'tips') +
+    retakeListHTML(e) +
     (tasks.length ? '<div class="tasks"><p class="blockTitle">Қиын болған тапсырмалар <small>' + tasks.length + '</small></p>' + tasks.map(taskHTML).join('') + '</div>'
       : e.data.hardTasks === null && e.data.taskCount ? '<div class="tasks" data-lazy-tasks="' + esc(e.id) + '"><p class="blockTitle">Қиын болған тапсырмалар <small>' + e.data.taskCount + '</small></p><p class="meta lazyNote">Жүктелуде…</p></div>' : '') +
     metaLine(e) + ackInline(e) + '</div>' + photoHTML(e.teacher, e.subject, i);
