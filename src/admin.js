@@ -361,7 +361,7 @@ function scopeName(scope) {
   if (/^core:/.test(scope || '')) { var k = scope.slice(5); return (BT_CORE[k] ? BT_CORE[k].code : k) + ' · негізгі пән'; }
   return scope === 'all' || !scope ? 'Барлық комбинация' : (comboOf(scope) || {}).code || scope;
 }
-function emptyCore() { return { comparable: true, combos: [], hardTopics: [], recommendation: '' }; }
+function emptyCore(core) { return { core: core, comparable: true, combos: [], hardTopics: [], recommendation: '' }; }
 /** Негізгі пән (МС / ТАРИХ): комбо бойынша ортақ балл → жалпысы өзі есептеледі; санақтар, қиындықтар, ұсыныс. */
 function btCoreForm(d, core) {
   var def = BT_CORE[core];
@@ -449,7 +449,9 @@ function saveReport(publish, force) {
   ed.errors = []; ed.warnings = [];
   ed.missing = [];
   if (publish) {
-    var miss = requiredMissing(ed.type, ed.data);
+    // БТ негізгі пәні (МС / ТАРИХ) — өз ережесімен тексеріледі (жаңа есепте пән аумақтан алынады).
+    var sc = ed.type === 'bt' ? edScope() : '';
+    var miss = requiredMissing(ed.type, /^core:/.test(sc) ? Object.assign({}, ed.data, { core: sc.slice(5) }) : ed.data);
     if (miss.length) {
       ed.missing = miss.map(function (m) { return m.path; });
       ed.errors = ['Жоба ретінде бос өріспен де сақтауға болады, ал сайтқа шығару үшін бәрі толтырылуы керек.'].concat(miss.map(function (m) { return 'Толтырылмаған: ' + m.label; }));
@@ -840,7 +842,7 @@ adminEl.addEventListener('change', function (ev) {
       AD.ed.meta[p.slice(5)] = t.value; AD.ed.dirty = true;
       if (p === 'meta.stream_id' || p === 'meta.subject_id') { AD.ed.meta.teacher_id = ''; renderAdmin(); }
       // Негізгі пән ↔ комбинация ауысса — форма өзгереді (бос жобаның деректері қайта басталады).
-      if (p === 'meta.scope' && AD.ed.type === 'bt') { var isCore = /^core:/.test(t.value); if (isCore !== wasCore || isCore) AD.ed.data = isCore ? emptyCore() : emptyData('bt'); renderAdmin(); }
+      if (p === 'meta.scope' && AD.ed.type === 'bt') { var isCore = /^core:/.test(t.value); if (isCore !== wasCore || isCore) AD.ed.data = isCore ? emptyCore(t.value.slice(5)) : emptyData('bt'); renderAdmin(); }
       return;
     }
     setPath(AD.ed, p, t.value); markDirty(); return;
