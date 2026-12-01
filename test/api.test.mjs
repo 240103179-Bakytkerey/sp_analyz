@@ -308,3 +308,25 @@ test('БТ: пән таңдалса — тек сол пән жазылған к
   assert.deepEqual(v.body.bt.map((b) => b.scope.code).sort(), ['БИОГЕО', 'БИОХИМ']);
   assert.ok(v.body.bt.every((b) => b.overall.avg === 70 && b.top3.length === 1 && b.subjects.length === 1 && b.subjects[0].subjectId === 'biology'));
 });
+
+test('БТ · негізгі пән (МС): комбо бойынша балл, жалпысы өзі есептеледі, бөлек анализ', async () => {
+  const data = { combos: [{ comboId: 'c_bh', avg: 8.4 }, { comboId: 'c_fizmat', avg: 9.2 }], counts: { top: 5, second: 7, low: 3 }, hardTopics: ['Пайыз есептері'], recommendation: 'Пайызды қайталау' };
+  const bad = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'bt', stream_id: 'sp1', scope: 'core:math_lit', period: { month: 9 }, data: { ...data, counts: { top: 5 } } } });
+  assert.equal(bad.status, 200, JSON.stringify(bad.body)); // жоба толық емес болса да сақталады
+  const pb = await call(A.reports, { method: 'POST', url: '/api/reports?action=publish', cookie: mentor, body: { id: bad.body.report.id, version: bad.body.report.version } });
+  assert.equal(pb.status, 400);
+  assert.ok(pb.body.details.some((x) => /9\/10/.test(x)));
+  const up = await call(A.reports, { method: 'PUT', cookie: mentor, body: { id: bad.body.report.id, version: bad.body.report.version, data, publish: true } });
+  assert.equal(up.status, 200, JSON.stringify(up.body));
+  assert.equal(up.body.report.data.core, 'math_lit');
+  assert.equal((await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'bt', stream_id: 'sp1', scope: 'core:physics', period: { month: 9 }, data: {} } })).status, 400);
+  const v = await call(A.view, { cookie: viewer, url: '/api/view?type=bt&stream=sp1&subject=math_lit&period=' + encodeURIComponent('bt-9-ай БТ') });
+  assert.equal(v.status, 200, JSON.stringify(v.body));
+  const c = v.body.bt.find((b) => b.kind === 'core');
+  assert.equal(c.core.code, 'МС');
+  assert.equal(Math.round(c.avg * 100) / 100, 8.8); // (8,4 + 9,2) / 2
+  assert.equal(c.max, 10);
+  assert.deepEqual(c.counts, { top: 5, second: 7, low: 3 });
+  const other = await call(A.view, { cookie: viewer, url: '/api/view?type=bt&stream=sp1&subject=biology&period=' + encodeURIComponent('bt-9-ай БТ') });
+  assert.equal(other.body.bt.filter((b) => b.kind === 'core').length, 0);
+});

@@ -148,7 +148,7 @@ function reportsHTML() {
   var canDel = isAdmin(), selN = selectedIds().length;
   var rows = AD.reports.map(function (r) {
     var s = subjOf(r.subject_id), st = streamOf(r.stream_id), c = r.scope !== 'all' ? comboOf(r.scope) : null;
-    return '<tr' + (AD.sel[r.id] ? ' class="aSel"' : '') + '>' + (canDel ? '<td class="aChk"><input type="checkbox" data-sel="' + esc(r.id) + '"' + (AD.sel[r.id] ? ' checked' : '') + ' aria-label="Таңдау"></td>' : '') + '<td><b>' + TYPES[r.type].short + '</b>' + (r.demo ? ' <span class="chip">демо</span>' : '') + '</td><td>' + esc(st ? st.short : r.stream_id) + '</td><td>' + esc(s ? s.name : r.type === 'bt' ? (c ? c.code : 'Барлығы') : '—') + '</td><td>' + esc(periodLabel(r.period_id)) + '</td>' +
+    return '<tr' + (AD.sel[r.id] ? ' class="aSel"' : '') + '>' + (canDel ? '<td class="aChk"><input type="checkbox" data-sel="' + esc(r.id) + '"' + (AD.sel[r.id] ? ' checked' : '') + ' aria-label="Таңдау"></td>' : '') + '<td><b>' + TYPES[r.type].short + '</b>' + (r.demo ? ' <span class="chip">демо</span>' : '') + '</td><td>' + esc(st ? st.short : r.stream_id) + '</td><td>' + esc(s ? s.name : r.type === 'bt' ? scopeName(r.scope) : '—') + '</td><td>' + esc(periodLabel(r.period_id)) + '</td>' +
       '<td>' + esc(r.teacher_id ? teacherName(r.teacher_id) : '—') + '</td><td>' + statusChip(r) + '</td><td><small>' + esc(r.updated_by || '') + '<br>' + esc(fmtDate(r.updated_at)) + '</small></td>' +
       '<td><button class="aBtn" type="button" data-open="' + esc(r.id) + '">Ашу</button></td></tr>';
   }).join('');
@@ -211,11 +211,11 @@ function editorHTML() {
       (type !== 'bt' ? sel('meta.subject_id', m.subject_id, [['', '— пән —']].concat(subjOpts()), { label: 'Пән' }) +
         inp('meta.month', m.month, { label: 'Оқу айы', num: true }) + inp('meta.week', m.week, { label: 'Апта', num: true }) +
         sel('meta.teacher_id', m.teacher_id || sug || '', teacherOpts(), { label: 'Мұғалім' + (sug ? ' (тағайындаудан)' : '') })
-        : inp('meta.month', m.month, { label: 'Оқу айы', num: true }) + sel('meta.scope', m.scope, [['all', 'Барлық комбинация']].concat(cat().combinations.map(function (c) { return [c.id, c.code + ' · ' + c.name]; })), { label: 'Комбинация' })) + '</div>' +
+        : inp('meta.month', m.month, { label: 'Оқу айы', num: true }) + sel('meta.scope', m.scope, [['all', 'Барлық комбинация']].concat(cat().combinations.map(function (c) { return [c.id, c.code + ' · ' + c.name]; })).concat(Object.keys(BT_CORE).map(function (k) { return ['core:' + k, BT_CORE[k].code + ' · ' + ((subjOf(k) || {}).name || '') + ' (негізгі пән, бөлек анализ)']; })), { label: 'Комбинация немесе негізгі пән' })) + '</div>' +
       (type !== 'bt' && m.stream_id && m.subject_id && !sug ? '<p class="aHint warnText">Бұл ағым мен пәнге тағайындау жоқ — мұғалімді қолмен таңдаңыз немесе Анықтамалықта тағайындау қосыңыз.</p>' : '');
   } else {
     var s = subjOf(r.subject_id), st = streamOf(r.stream_id);
-    head = '<p class="aHint">' + esc(st ? st.name : '') + ' · ' + esc(type === 'bt' ? (r.scope === 'all' ? 'Барлық комбинация' : (comboOf(r.scope) || {}).code) : s ? s.name : '') + ' · ' + esc(periodLabel(r.period_id)) +
+    head = '<p class="aHint">' + esc(st ? st.name : '') + ' · ' + esc(type === 'bt' ? scopeName(r.scope) : s ? s.name : '') + ' · ' + esc(periodLabel(r.period_id)) +
       ' · ' + r.version + '-нұсқа · соңғы өзгерткен ' + esc(r.updated_by || '—') + ', ' + esc(fmtDate(r.updated_at)) + ' · жасаған ' + esc(r.created_by || '—') + '</p>' +
       (type !== 'bt' ? '<div class="aRow">' + sel('meta.teacher_id', ed.meta.teacher_id, teacherOpts(), { label: 'Мұғалім (осы есепте сақталады; тағайындау өзгерсе де ескі есеп өзгермейді)', cls: 'grow' }) + '</div>' : '');
   }
@@ -355,7 +355,33 @@ function topRows(path, list) {
     return '<div class="aRow tight"><b class="aNum">' + (i + 1) + '</b>' + inp(p + '.name', x.name, { label: 'Оқушы', cls: 'grow' }) + inp(p + '.score', x.score, { label: 'Балл', num: true }) + '<button class="aBtn ghost danger" type="button" data-del="' + path.replace(/^data\./, '') + '.' + i + '">✕</button></div>';
   }).join('') + '<button class="aBtn ghost" type="button" data-add="' + path.replace(/^data\./, '') + '">+ Оқушы</button>';
 }
+/** БТ есебінің аумағы: «all», комбинация id-і немесе негізгі пән («core:math_lit»). */
+function edScope() { return AD.ed ? (AD.ed.isNew ? AD.ed.meta.scope || 'all' : AD.ed.report.scope) : 'all'; }
+function scopeName(scope) {
+  if (/^core:/.test(scope || '')) { var k = scope.slice(5); return (BT_CORE[k] ? BT_CORE[k].code : k) + ' · негізгі пән'; }
+  return scope === 'all' || !scope ? 'Барлық комбинация' : (comboOf(scope) || {}).code || scope;
+}
+function emptyCore() { return { comparable: true, combos: [], counts: {}, hardTopics: [], recommendation: '' }; }
+/** Негізгі пән (МС / ТАРИХ): комбо бойынша ортақ балл → жалпысы өзі есептеледі; санақтар, қиындықтар, ұсыныс. */
+function btCoreForm(d, core) {
+  var def = BT_CORE[core];
+  return '<div class="aCard"><h3>' + esc(def.code) + ' · комбо бойынша</h3><p class="aHint">Әр комбинацияның осы пән бойынша ортақ балын жазыңыз (максимал ' + def.max + '). Жалпы ортақ балл — комбинациялардың ортақ балдарының орташасы, өзі есептеледі.</p>' +
+    (d.combos || []).map(function (c, i) {
+      var p = 'data.combos.' + i;
+      return '<div class="aRow">' + sel(p + '.comboId', c.comboId, [['', '— комбинация —']].concat(cat().combinations.map(function (x) { return [x.id, x.code]; })), { label: 'Комбинация' }) +
+        inp(p + '.avg', c.avg, { label: 'Ортақ балл (/' + def.max + ')', num: true }) + '<button class="aBtn ghost danger" type="button" data-del="combos.' + i + '">✕</button></div>';
+    }).join('') + '<div class="aRow"><button class="aBtn" type="button" data-add="core-combos">+ Комбинация</button></div></div>' +
+    '<div class="aCard liveSum" id="liveSum">' + coreSummary(d) + '</div>' +
+    '<div class="aCard"><h3>Нәтиже</h3><div class="aRow">' + def.counts.map(function (k) { return inp('data.counts.' + k[0], (d.counts || {})[k[0]], { label: k[1] + ' (саны)', num: true }); }).join('') + '</div>' +
+    '<label class="aCheck"><input type="checkbox" data-bool="data.comparable"' + (d.comparable !== false ? ' checked' : '') + '>Алдыңғы БТ-мен салыстыруға жарамды</label></div>' +
+    '<div class="aCard"><h3>Қиындықтар мен ұсыныс</h3>' + ta('data.hardTopics', d.hardTopics, { label: 'Қиындықтар (әр жолға біреу)', rows: 3, lines: true }) + ta('data.recommendation', d.recommendation, { label: 'Ұсыныс', rows: 4 }) + '</div>';
+}
+function coreSummary(d) {
+  var core = edScope().slice(5), def = BT_CORE[core] || { max: '' }, avg = btCoreAvg(d);
+  return '<h3>Есептеу (алдын ала)</h3><p>Жалпы ортақ балл: <b>' + fmtNum(avg) + (def.max ? ' / ' + def.max : '') + '</b> <small>(' + (d.combos || []).filter(function (c) { return isNum(toNum(c.avg)); }).length + ' комбинацияның ортақ балдарының орташасы)</small></p>';
+}
 function btForm(d) {
+  if (/^core:/.test(edScope()) && BT_CORE[edScope().slice(5)]) return btCoreForm(d, edScope().slice(5));
   var o = d.overall || {};
   return '<div class="aCard"><h3>Жалпы нәтиже</h3><div class="aRow">' + inp('data.participants', d.participants, { label: 'Тест тапсырғандар', num: true }) + inp('data.overall.avg', o.avg, { label: 'Жалпы ортақ балл', num: true }) + inp('data.overall.max', o.max, { label: 'Максимал балл', num: true }) + inp('data.overall.min', o.min, { label: 'Минимал балл', num: true }) + '</div>' +
     '<label class="aCheck"><input type="checkbox" data-bool="data.comparable"' + (d.comparable !== false ? ' checked' : '') + '>Алдыңғы БТ-мен салыстыруға жарамды</label></div>' +
@@ -371,7 +397,7 @@ function btForm(d) {
 }
 function liveUpdate() {
   var box = $('#liveSum'); if (!box || !AD.ed) return;
-  box.innerHTML = AD.ed.type === 'ls' ? lsSummary(AD.ed.data) : AD.ed.type === 'st' ? stSummary(AD.ed.data) : '';
+  box.innerHTML = AD.ed.type === 'ls' ? lsSummary(AD.ed.data) : AD.ed.type === 'st' ? stSummary(AD.ed.data) : /^core:/.test(edScope()) ? coreSummary(AD.ed.data) : '';
   var st = $('.aBar .aStatus'); if (st) { st.setAttribute('data-dirty', ''); st.innerHTML = '<i></i>Сақталмаған өзгеріс бар'; }
   var top = $('.aTop .aStatus'); if (top) { top.setAttribute('data-dirty', ''); }
   renderHeader();
@@ -383,6 +409,7 @@ function addItem(key) {
   else if (key === 'difficulties') (d.difficulties = d.difficulties || []).push({ text: '', student: '', count: '' });
   else if (key === 'combos') (d.combos = d.combos || []).push({ comboId: '', score: '', max: (d.overall || {}).max || (d.imported || {}).max || '', submitted: '', retakeCount: '', retakeBase: '', retakePct: '', note: '' });
   else if (key === 'hardTasks') (d.hardTasks = d.hardTasks || []).push({ id: 't' + Date.now().toString(36), variant: '', q: '', title: '', text: '', images: [], wrongPct: '', topic: '', explanation: '' });
+  else if (key === 'core-combos') (d.combos = d.combos || []).push({ comboId: '', avg: '' });
   else if (key === 'subjects') (d.subjects = d.subjects || []).push({ subjectId: '', avg: '', max: '', min: '', top3: [], hardTopics: [], recommendation: '' });
   else if (key === 'subjects-extra') (d.subjects = d.subjects || []).push({ subjectId: null, label: 'ОС', avg: '', max: '', min: '', top3: [], hardTopics: [], recommendation: '' });
   else {
@@ -805,7 +832,14 @@ adminEl.addEventListener('change', function (ev) {
   }
   if (t.tagName === 'SELECT' && t.hasAttribute('data-path') && AD.ed) {
     var p = t.getAttribute('data-path');
-    if (p.indexOf('meta.') === 0) { AD.ed.meta[p.slice(5)] = t.value; AD.ed.dirty = true; if (p === 'meta.stream_id' || p === 'meta.subject_id') { AD.ed.meta.teacher_id = ''; renderAdmin(); } return; }
+    if (p.indexOf('meta.') === 0) {
+      var wasCore = /^core:/.test(AD.ed.meta.scope || '');
+      AD.ed.meta[p.slice(5)] = t.value; AD.ed.dirty = true;
+      if (p === 'meta.stream_id' || p === 'meta.subject_id') { AD.ed.meta.teacher_id = ''; renderAdmin(); }
+      // Негізгі пән ↔ комбинация ауысса — форма өзгереді (бос жобаның деректері қайта басталады).
+      if (p === 'meta.scope' && AD.ed.type === 'bt') { var isCore = /^core:/.test(t.value); if (isCore !== wasCore || isCore) AD.ed.data = isCore ? emptyCore() : emptyData('bt'); renderAdmin(); }
+      return;
+    }
     setPath(AD.ed, p, t.value); markDirty(); return;
   }
   if (t.hasAttribute('data-combo-toggle') && AD.ed) {
@@ -962,7 +996,9 @@ adminEl.addEventListener('click', function (ev) {
     if (a === 'bt-all-subjects') {
       var sid = AD.ed.isNew ? AD.ed.meta.stream_id : AD.ed.report.stream_id;
       var have = (AD.ed.data.subjects || []).map(function (s) { return s.subjectId; });
-      var add = cat().assignments.filter(function (x) { return x.stream_id === sid && have.indexOf(x.subject_id) < 0; }).map(function (x) { return x.subject_id; });
+      // Комбинация таңдалса — сол комбинацияның пәндері; негізгі пәндер (МС, ТАРИХ) бөлек анализде, мұнда қосылмайды.
+      var cmb = comboOf(edScope()), only = cmb && (cmb.subjects || []).length ? cmb.subjects : null;
+      var add = cat().assignments.filter(function (x) { return x.stream_id === sid && have.indexOf(x.subject_id) < 0 && !BT_CORE[x.subject_id] && (!only || only.indexOf(x.subject_id) >= 0); }).map(function (x) { return x.subject_id; });
       add.filter(function (x, i) { return add.indexOf(x) === i; }).forEach(function (s) {
         var subj = subjOf(s);
         (AD.ed.data.subjects = AD.ed.data.subjects || []).push({ subjectId: s, avg: '', max: subj && subj.max_scores && subj.max_scores.bt != null ? subj.max_scores.bt : '', min: '', top3: [], hardTopics: [], recommendation: '' });
