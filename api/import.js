@@ -128,6 +128,11 @@ async function importSt(user, b) {
   assertCanEdit(user, { type: 'st', stream_id: streamId, subject_id: subjectId });
   const month = Number(b.month), week = Number(b.week);
   if (!(month >= 1 && week >= 1)) throw httpError(400, 'Оқу айы мен аптасы керек.');
+  // Кей пәндер платформада кеш жүреді (month_offset): сайттағы 5-айға платформаның 4-айы сәйкес.
+  const offset = Number(subj.month_offset) || 0;
+  const srcMonth = month - offset;
+  if (srcMonth < 1) throw httpError(400, `${subj.name} платформада ${offset} ай кеш жүреді: сайттағы ${month}-айға платформада СТ жоқ.`);
+  const srcLabel = `${srcMonth}-ай ${week}-апта`;
   const key = `${streamId}.${subjectId}`;
   const courses = coursesOf(cfg, key, cat.combinations);
   let combined;
@@ -135,7 +140,7 @@ async function importSt(user, b) {
     // Резерв: analysis жүйесінен не платформадан алынған PlatformResult пішіміндегі JSON.
     const p = b.payload;
     if (!p || typeof p !== 'object' || !('score' in p)) throw httpError(400, 'JSON-да «score» жоқ: PlatformResult пішімін қараңыз (README).');
-    combined = combineResults([{ course: { courseId: 'json', courseName: 'JSON' }, result: { kind: 'st', month, week, groups: [], questionStats: [], tasks: [], topics: [], ...p } }], { method: cfg.scoreMethod });
+    combined = combineResults([{ course: { courseId: 'json', courseName: 'JSON' }, result: { kind: 'st', month: srcMonth, week, groups: [], questionStats: [], tasks: [], topics: [], ...p } }], { method: cfg.scoreMethod });
   } else {
     if (!platformConfigured()) throw httpError(503, 'JUZ40 платформасының аккаунты бапталмаған (JUZ40_LOGIN / JUZ40_PASSWORD). JSON немесе қолмен енгізуді қолданыңыз.', 'platform_not_configured');
     if (!courses.length) throw httpError(400, `${subj.name} (${streamId}) үшін платформадағы курс таңдалмаған: Әкімші → Импорт баптауы.`);
@@ -144,14 +149,14 @@ async function importSt(user, b) {
     const list = [];
     for (const c of courses) {
       try {
-        list.push({ course: c, result: await fetchTestResult(c.courseId, 'st', month, week) });
+        list.push({ course: c, result: await fetchTestResult(c.courseId, 'st', srcMonth, week) });
       } catch (e) {
         list.push({ course: c, result: null, error: e.message });
       }
     }
     if (!list.some((x) => x.result)) {
       const errs = list.filter((x) => x.error).map((x) => `${x.course.courseName || x.course.courseId}: ${x.error}`);
-      throw httpError(errs.length ? 502 : 404, errs.length ? 'Платформадан оқу сәтсіз — ' + errs.join('; ') : 'Тіркелген курстардың ешқайсысында бұл аптаға СТ нәтижесі табылмады — бұрынғы деректер өзгертілмеді.', errs.length ? 'platform_error' : 'platform_empty');
+      throw httpError(errs.length ? 502 : 404, errs.length ? 'Платформадан оқу сәтсіз — ' + errs.join('; ') : `Тіркелген курстардың ешқайсысында платформаның ${srcLabel} СТ нәтижесі табылмады — бұрынғы деректер өзгертілмеді.`, errs.length ? 'platform_error' : 'platform_empty');
     }
     combined = combineResults(list, { method: cfg.scoreMethod });
   }
@@ -163,7 +168,8 @@ async function importSt(user, b) {
   const merged = mergePlatformResult(existing && existing.data, result, ctx);
   merged.summary.warnings.unshift(...combined.warnings, ...combined.perCourse.filter((c) => !c.found).map((c) => `«${c.courseName || c.courseId}» курсында бұл аптаға СТ табылмады${c.error ? ' (' + c.error + ')' : ''}.`));
   merged.summary.courses = combined.perCourse;
-  const out = { period: { label: period.label, exists: !!period.id }, reportId: existing ? existing.id : null, status: existing ? existing.status : 'new', summary: merged.summary };
+  if (offset) merged.summary.warnings.unshift(`${subj.name} платформада ${offset} ай кеш жүреді: платформаның ${srcLabel} СТ-сы сайтта ${period.label}да көрсетіледі.`);
+  const out = { period: { label: period.label, exists: !!period.id }, sourcePeriod: offset ? srcLabel : null, reportId: existing ? existing.id : null, status: existing ? existing.status : 'new', summary: merged.summary };
   if (b.apply) {
     let rep = existing;
     if (!rep) rep = (await createReport(user, { type: 'st', stream_id: streamId, subject_id: subjectId, period: { id: period.id }, data: {} })).report;
@@ -180,7 +186,7 @@ async function importSt(user, b) {
     out.version = saved.version;
     out.applied = true;
   }
-  out.run = await logImportRun(b.mode === 'json' ? 'platform-json' : 'platform', { stream: streamId, subject: subjectId, month, week, apply: !!b.apply }, 'ok', { score: merged.summary.score, warnings: merged.summary.warnings.length }, user.username);
+  out.run = await logImportRun(b.mode === 'json' ? 'platform-json' : 'platform', { stream: streamId, subject: subjectId, month, week, ...(offset ? { platformMonth: srcMonth } : {}), apply: !!b.apply }, 'ok', { score: merged.summary.score, warnings: merged.summary.warnings.length }, user.username);
   return out;
 }
 
@@ -237,6 +243,8 @@ export default route({
     if (action === 'platform-tests') {
       const cfg = await platCfg();
       const courses = coursesOf(cfg, `${b.stream}.${b.subject}`);
+      const subjRow = (await getCatalog()).subjects.find((s) => s.id === b.subject);
+      const off = Number(subjRow && subjRow.month_offset) || 0;
       if (!platformConfigured()) throw httpError(503, 'JUZ40_LOGIN / JUZ40_PASSWORD бапталмаған.', 'platform_not_configured');
       if (!courses.length) throw httpError(400, 'Бұл ағым мен пәнге платформадағы курс таңдалмаған.');
       const { discoverTests } = await import('../lib/platform.js');
@@ -249,7 +257,7 @@ export default route({
           throw httpError(502, `${c.courseName || c.courseId}: ${e.message}`, 'platform_error');
         }
       }
-      return { tests: [...seen.values()].sort((a, b2) => a.month - b2.month || a.week - b2.week) };
+      return { offset: off, tests: [...seen.values()].map((t) => ({ ...t, siteMonth: t.month + off })).sort((a, b2) => a.month - b2.month || a.week - b2.week) };
     }
     if (action === 'telegram') {
       const cat = await getCatalog();

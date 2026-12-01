@@ -22,6 +22,8 @@ const subjects = [
 ];
 
 // SapaLine-дағы пән slug-ы мен ресми түсі (sapaline.app пәндер анықтамалығынан). TOEFL логосы — SapaLine-дағы ағылшын тілінікі.
+// Қазақстан тарихы мен математикалық сауаттылық платформада 1 ай кеш жүреді (СТ сайтта бір ай кейін көрсетіледі).
+const LAGGING = ['kz_history', 'math_lit'];
 const BRAND = {
   math: ['math', '#1B36B0'], geometry: ['geometry', '#00998A'], physics: ['physics', '#863E98'], chemistry: ['chemistry', '#007EFF'],
   biology: ['biology', '#008240'], geography: ['geography', '#00427B'], informatics: ['informatics', '#17404E'], kz_history: ['tarih', '#AE2A00'],
@@ -74,7 +76,7 @@ for (const [sid] of subjects) {
 
 const catalog = {
   note: 'Бастапқы анықтамалық. Дерекқор бос болғанда бір рет жүктеледі; кейін әкімші бөлімінде өзгертіледі.',
-  subjects: subjects.map(([id, name, short, glyph, glyphs], i) => ({ id, name, short, glyph, glyphs, sort: i + 1, sapaline_code: BRAND[id][0], logo: BRAND[id][0], color: BRAND[id][1] })),
+  subjects: subjects.map(([id, name, short, glyph, glyphs], i) => ({ id, name, short, glyph, glyphs, sort: i + 1, sapaline_code: BRAND[id][0], logo: BRAND[id][0], color: BRAND[id][1], ...(LAGGING.includes(id) ? { month_offset: 1 } : {}) })),
   streams: streams.map(([id, name, short], i) => ({ id, name, short, sort: i + 1 })),
   combinations: [
     // Бөлім берген тізім; subjects — комбинацияға кіретін пәндер, aliases — импортта танылатын баламалы кодтар.

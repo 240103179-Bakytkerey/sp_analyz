@@ -164,7 +164,8 @@
       "sort": 15,
       "sapaline_code": "ms",
       "logo": "ms",
-      "color": "#00A3B6"
+      "color": "#00A3B6",
+      "month_offset": 1
     },
     {
       "id": "kz_history",
@@ -175,7 +176,8 @@
       "sort": 16,
       "sapaline_code": "tarih",
       "logo": "tarih",
-      "color": "#AE2A00"
+      "color": "#AE2A00",
+      "month_offset": 1
     }
   ],
   "streams": [

@@ -485,9 +485,9 @@ function importHTML() {
     '<div class="aCard"><h3>JUZ40 платформасы → СТ</h3>' + (platOn ? '<p class="aHint">Платформаға HEAD_TEACHER/ADMIN аккаунтымен тек оқуға кіреді (анализ жүйесінің адаптері). Қайта тапсыру платформадан есептелмейді — оны ментор енгізеді.</p>' :
       '<p class="aHint warnText">Қосылмаған: JUZ40_LOGIN / JUZ40_PASSWORD берілмеген. Төмендегі JSON немесе қолмен енгізу жұмыс істейді.</p>') +
     '<div class="aRow">' + sel('', AD.imp.stStream || 'sp1', streamOpts(), { label: 'Ағым', name: 'imp-st-stream' }) + sel('', AD.imp.stSubject || 'chemistry', subjOpts(), { label: 'Пән', name: 'imp-st-subject' }) +
-    '<label class="aField"><span>Оқу айы</span><input class="aIn num" name="imp-st-month" value="' + esc(AD.imp.stMonth || '') + '"></label><label class="aField"><span>Апта</span><input class="aIn num" name="imp-st-week" value="' + esc(AD.imp.stWeek || '') + '"></label></div>' +
+    '<label class="aField"><span>Оқу айы (сайтта)</span><input class="aIn num" name="imp-st-month" value="' + esc(AD.imp.stMonth || '') + '"></label><label class="aField"><span>Апта</span><input class="aIn num" name="imp-st-week" value="' + esc(AD.imp.stWeek || '') + '"></label></div>' +
     (platOn ? '<div class="aRow"><button class="aBtn" type="button" data-imp="st-tests">Платформадағы СТ-лар</button><button class="aBtn" type="button" data-imp="st-preview">Алдын ала қарау</button><button class="aBtn primary" type="button" data-imp="st-apply">Импорттау (жобаға)</button></div>' +
-      (AD.imp.stTests ? '<p class="aSrc">Табылған СТ: ' + AD.imp.stTests.map(function (t) { return t.month + '-ай ' + t.week + '-апта'; }).join(', ') + '</p>' : '') : '') +
+      (AD.imp.stTests ? '<p class="aSrc">Табылған СТ: ' + AD.imp.stTests.map(function (t) { return t.siteMonth && t.siteMonth !== t.month ? t.month + '-ай ' + t.week + '-апта (сайтта ' + t.siteMonth + '-ай)' : t.month + '-ай ' + t.week + '-апта'; }).join(', ') + (AD.imp.stTests.some(function (t) { return t.siteMonth && t.siteMonth !== t.month; }) ? '. Өріске сайттағы айды жазыңыз.' : '') + '</p>' : '') : '') +
     '<details class="aSplit"><summary>JSON резерві (analysis жүйесінің PlatformResult пішімі)</summary><textarea class="aTa" name="imp-st-json" rows="4" placeholder=\'{"score":16.2,"max":20,"submitted":40,"total":45,"groups":[],"questionStats":[],"tasks":[]}\'>' + esc(AD.imp.stJson || '') + '</textarea>' +
     '<div class="aRow"><button class="aBtn" type="button" data-imp="stjson-preview">Алдын ала қарау</button><button class="aBtn primary" type="button" data-imp="stjson-apply">Импорттау (жобаға)</button></div></details>' + resultsHTML(AD.imp.st) + '</div>' +
     '<div class="aCard"><h3>Telegram-дағы бұрынғы есептен жоба</h3><p class="aHint">Мәтінді қойыңыз — сандар формаға алдын ала бөлінеді. Нәтиже тек жоба ретінде ашылады, сіз тексеріп барып сақтайсыз. Негізгі формалар мен импорттың орнын баспайды.</p>' +
@@ -534,7 +534,7 @@ function runImport(kind) {
 
 /* ---------------- catalog ---------------- */
 var CAT_SPEC = {
-  subjects: { title: 'Пәндер', cols: [['name', 'Атауы'], ['short', 'Қысқа'], ['glyph', 'Таңба'], ['sapaline_code', 'SapaLine коды'], ['platform_code', 'Платформа коды'], ['max_bt', 'БТ макс. балл'], ['sort', 'Рет', 'num'], ['active', 'Белсенді', 'bool']] },
+  subjects: { title: 'Пәндер', cols: [['name', 'Атауы'], ['short', 'Қысқа'], ['glyph', 'Таңба'], ['sapaline_code', 'SapaLine коды'], ['platform_code', 'Платформа коды'], ['month_offset', 'Платформада кеш (ай)', 'num'], ['max_bt', 'БТ макс. балл'], ['sort', 'Рет', 'num'], ['active', 'Белсенді', 'bool']] },
   streams: { title: 'Ағымдар', cols: [['name', 'Атауы'], ['short', 'Қысқа'], ['sort', 'Рет', 'num'], ['active', 'Белсенді', 'bool']] },
   combinations: { title: 'Комбинациялар', cols: [['code', 'Коды'], ['name', 'Атауы'], ['aliases', 'Баламалы кодтар (үтірмен)', 'list'], ['subjects', 'Пәндер (id, үтірмен)', 'list'], ['sort', 'Рет', 'num'], ['active', 'Белсенді', 'bool']] },
   teachers: { title: 'Мұғалімдер', cols: [['photo', 'Фото', 'photo'], ['full_name', 'Аты-жөні'], ['display', 'Сайттағы аты'], ['aliases', 'SapaLine-дағы басқа аттары (үтірмен)', 'list'], ['active', 'Белсенді', 'bool']] },
@@ -568,7 +568,7 @@ function catalogHTML() {
     assignments: 'Мұғалім ауысса: ескі тағайындауға «Аяқталуы» күнін қойып, жаңасын қосыңыз. Бұрынғы есептердегі мұғалім өзгермейді.',
     periods: 'Әр ағымның өз күнтізбесі. «Алдыңғы апта» осы тізімдегі seq бойынша тікелей алдыңғы апта: айда неше апта болғаны жорамалданбайды. Аптаны өткізіп алмаңыз — бос апта «дерек жоқ» болып көрсетіледі.',
     combinations: 'Импорт кодты бос орын, сызықша, әріп өлшеміне қарамай таниды («ДЖТАНГЛ-IELTS» = «ДЖТАНГЛ IELTS»). Баламалы кодтар (мысалы БХ) де танылады. «Пәндер» — комбинацияға кіретін пәндер id-і (' + cat().subjects.map(function (s) { return s.id; }).join(', ') + '): есеп формасында тек сол пәнге қатысты комбинациялар ұсынылады. Есептерде қолданылған комбинацияны өшірудің орнына «белсенді емес» етіңіз.',
-    subjects: 'SapaLine / платформа кодтары импорт үшін керек; оларды «Импорт баптауы» бөліміндегі «Анықтау» арқылы тексеріңіз.'
+    subjects: 'SapaLine / платформа кодтары импорт үшін керек; оларды «Импорт баптауы» бөліміндегі «Анықтау» арқылы тексеріңіз. «Платформада кеш (ай)» — пән платформада неше ай кеш жүреді (Қазақстан тарихы, мат. сауаттылық — 1): СТ импортында сайттағы 5-айға платформаның 4-айы алынады, сонда барлық пән бір айда көрінеді.'
   };
   return '<div class="aCard"><div class="aTabs inner">' + Object.keys(CAT_SPEC).map(function (k) { return '<button class="aTab" type="button" data-cat="' + k + '" aria-selected="' + (k === kind) + '">' + CAT_SPEC[k].title + ' <small>' + (cat()[k] || []).length + '</small></button>'; }).join('') + '</div>' +
     '<p class="aHint">' + esc(hints[kind] || '') + '</p>' +
