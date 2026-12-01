@@ -651,7 +651,7 @@ function stPanel(e, i) {
   var retakeDetail = r.source === 'list' ? fmtInt(r.count) + ' / ' + fmtInt(r.base) + ' оқушы · ' + fmtNum(r.threshold) + ' балл және одан төмен' : r.source === 'counts' || r.source === 'weighted' ? fmtInt(r.count) + ' / ' + fmtInt(r.base) + ' оқушы' : r.source === 'reported' ? (isNum(r.count) ? fmtInt(r.count) + ' оқушы · ' : '') + 'пайыз дереккөзден, бөлгіші белгісіз' : m.level === 'all' && r.reason === 'no_base' ? 'Барлық комбинацияның бөлгіші белгісіз — жалпы үлес есептелмеді' : 'Дерек әлі енгізілмеген';
   var combos = F.combo === 'all' ? e.breakdown : [];
   var tasks = e.data.hardTasks || [];
-  return '<div class="textCol">' + badges(e) +
+  return '<div class="textCol">' + badges(e, e.data.kind === 'at' ? '<span class="pill line">АТ · айлық тест</span>' : '') +
     '<h2 class="name">' + esc(e.stream.short) + ' <i>|</i> ' + esc(e.teacher ? e.teacher.name : '—') + '</h2>' +
     (m.missing ? '<p class="emptyNote">Бұл комбинацияға жеке нәтиже енгізілмеген.</p>' :
     '<div class="pctRow"><span class="pctNum">' + fmtNum(m.score) + '</span><span class="pctSign">' + (isNum(m.max) ? '/' + fmtNum(m.max) : '') + '</span><span class="pctCap">ортақ<br>балл</span></div>' +

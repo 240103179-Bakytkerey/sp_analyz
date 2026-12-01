@@ -32,7 +32,12 @@ before(async () => {
     if (req.headers.authorization !== 'Bearer ' + token) { res.statusCode = 401; return send({}); }
     if (u === '/v1/headteacher/courses/C1/groups') return send([{ id: 'g1', name: 'Г1', curator: { firstname: 'Айгүл', lastname: 'Бір' } }, { id: 'g2', name: 'Г2', curator: { firstname: 'Ерлан', lastname: 'Екі' } }]);
     if (/^\/v1\/headteacher\/groups\/g[12]\/themes\?month=4&week=1$/.test(u)) return send({ themes: [{ themeId: 't1', themeName: 'САБАҚ ТАПСЫРУ', month: 4, week: 1 }] });
+    if (/^\/v1\/headteacher\/groups\/g[12]\/themes\?month=5&week=4$/.test(u)) return send({ themes: [{ themeId: 't2', themeName: 'АЙЛЫҚ ТЕСТ', month: 5, week: 4 }] });
     if (/^\/v1\/headteacher\/groups\/g[12]\/themes/.test(u)) return send({ themes: [] });
+    if (/^\/v3\/headteacher\/groups\/g[12]\/themes\/t2\/lessons\/summary$/.test(u)) return send([{ id: 'L2', name: 'Химия АТ 5', rating: true, ratingTaskType: 'AILYK_TEST', maxScore: 40 }]);
+    const pa = /^\/v2\/headteacher\/groups\/(g[12])\/lessons\/L2\/progresses$/.exec(u);
+    if (pa) return send(progresses(pa[1]).map((x) => ({ ...x, score: x.score === 20 ? 40 : 30 })));
+    if (u === '/v1/lessons/L2/info') return send({ variants: [{ variantedLessonId: 'V1', variant: 1 }] });
     if (/^\/v3\/headteacher\/groups\/g[12]\/themes\/t1\/lessons\/summary$/.test(u)) return send([{ id: 'L1', name: 'Химия СТ 4.1', rating: true, ratingTaskType: 'SABAK_TAPSYRU', maxScore: 20 }]);
     const pm = /^\/v2\/headteacher\/groups\/(g[12])\/lessons\/L1\/progresses$/.exec(u);
     if (pm) return send(progresses(pm[1]));
@@ -106,4 +111,30 @@ test('Кім таңдады: аттар жүйеге кірген қолдану
   const anon = tasksForTest(tasks, null);
   assert.equal(anon[0].options[0].who, undefined);
   assert.equal(anon[0].options[0].picks, 2);
+});
+
+test('4-апта — АТ (айлық тест): 50 балдық тестте қайта тапсыру шегі 44,5', async () => {
+  const students = [...Array(10)].map((_, i) => ({ name: 'Оқушы ' + i, curator: 'Г1', score: [50, 50, 47, 45, 44.5, 44, 40, 30, 49, 46][i] }));
+  const payload = { score: 44.55, max: 50, submitted: 10, total: 10, groups: [{ curator: 'Г1', score: 44.55, submitted: 10, total: 10 }], students, questionStats: [], tasks: [] };
+  const r = await call(A.import, { method: 'POST', url: '/api/import?action=st', cookie: admin, body: { stream: 'sp1', subject: 'chemistry', month: 4, week: 4, mode: 'json', payload, apply: true } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.kind, 'at');
+  const rep = (await call(A.reports, { cookie: admin, url: `/api/reports?id=${r.body.reportId}` })).body.report;
+  assert.equal(rep.data.imported.kind, 'at');
+  assert.equal(rep.data.retake.threshold, 44.5);
+  const { stRetakeList, stFullList } = await import('../lib/calc.js');
+  assert.equal(stRetakeList(rep.data).count, 4); // 44,5; 44; 40; 30
+  assert.equal(stFullList(rep.data).count, 2); // 50/50
+});
+
+test('АТ платформадан: 4-аптада айлық тест оқылады, 40 балдық тестте шек 34,5', async () => {
+  const r = await call(A.import, { method: 'POST', url: '/api/import?action=st', cookie: admin, body: { stream: 'sp1', subject: 'chemistry', month: 5, week: 4, apply: true } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.kind, 'at');
+  assert.equal(r.body.summary.max, 40);
+  const rep = (await call(A.reports, { cookie: admin, url: `/api/reports?id=${r.body.reportId}` })).body.report;
+  assert.equal(rep.data.retake.threshold, 34.5);
+  const { stRetakeList, stFullList } = await import('../lib/calc.js');
+  assert.equal(stRetakeList(rep.data).count, 6); // 30 балл алған 6 оқушы
+  assert.equal(stFullList(rep.data).count, 5); // 40/40
 });

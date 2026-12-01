@@ -132,7 +132,10 @@ async function importSt(user, b) {
   const offset = Number(subj.month_offset) || 0;
   const srcMonth = month - offset;
   if (srcMonth < 1) throw httpError(400, `${subj.name} платформада ${offset} ай кеш жүреді: сайттағы ${month}-айға платформада СТ жоқ.`);
-  const srcLabel = `${srcMonth}-ай ${week}-апта`;
+  // Әр айдың 4-аптасында СТ емес — АТ (айлық тест): платформадан айлық тест оқылады.
+  const kind = b.kind === 'at' || (b.kind !== 'st' && week === 4) ? 'at' : 'st';
+  const kindLabel = kind === 'at' ? 'АТ (айлық тест)' : 'СТ';
+  const srcLabel = kind === 'at' ? `${srcMonth}-ай` : `${srcMonth}-ай ${week}-апта`;
   const key = `${streamId}.${subjectId}`;
   const courses = coursesOf(cfg, key, cat.combinations);
   let combined;
@@ -140,7 +143,7 @@ async function importSt(user, b) {
     // Резерв: analysis жүйесінен не платформадан алынған PlatformResult пішіміндегі JSON.
     const p = b.payload;
     if (!p || typeof p !== 'object' || !('score' in p)) throw httpError(400, 'JSON-да «score» жоқ: PlatformResult пішімін қараңыз (README).');
-    combined = combineResults([{ course: { courseId: 'json', courseName: 'JSON' }, result: { kind: 'st', month: srcMonth, week, groups: [], questionStats: [], tasks: [], topics: [], ...p } }], { method: cfg.scoreMethod });
+    combined = combineResults([{ course: { courseId: 'json', courseName: 'JSON' }, result: { kind, month: srcMonth, week, groups: [], questionStats: [], tasks: [], topics: [], ...p } }], { method: cfg.scoreMethod });
   } else {
     if (!platformConfigured()) throw httpError(503, 'JUZ40 платформасының аккаунты бапталмаған (JUZ40_LOGIN / JUZ40_PASSWORD). JSON немесе қолмен енгізуді қолданыңыз.', 'platform_not_configured');
     if (!courses.length) throw httpError(400, `${subj.name} (${streamId}) үшін платформадағы курс таңдалмаған: Әкімші → Импорт баптауы.`);
@@ -149,27 +152,28 @@ async function importSt(user, b) {
     const list = [];
     for (const c of courses) {
       try {
-        list.push({ course: c, result: await fetchTestResult(c.courseId, 'st', srcMonth, week) });
+        list.push({ course: c, result: await fetchTestResult(c.courseId, kind, srcMonth, week) });
       } catch (e) {
         list.push({ course: c, result: null, error: e.message });
       }
     }
     if (!list.some((x) => x.result)) {
       const errs = list.filter((x) => x.error).map((x) => `${x.course.courseName || x.course.courseId}: ${x.error}`);
-      throw httpError(errs.length ? 502 : 404, errs.length ? 'Платформадан оқу сәтсіз — ' + errs.join('; ') : `Тіркелген курстардың ешқайсысында платформаның ${srcLabel} СТ нәтижесі табылмады — бұрынғы деректер өзгертілмеді.`, errs.length ? 'platform_error' : 'platform_empty');
+      throw httpError(errs.length ? 502 : 404, errs.length ? 'Платформадан оқу сәтсіз — ' + errs.join('; ') : `Тіркелген курстардың ешқайсысында платформаның ${srcLabel} ${kindLabel} нәтижесі табылмады — бұрынғы деректер өзгертілмеді.`, errs.length ? 'platform_error' : 'platform_empty');
     }
     combined = combineResults(list, { method: cfg.scoreMethod });
   }
   const result = combined.result;
   const importedAt = new Date().toISOString();
-  const ctx = { retakeThreshold: Number.isFinite(Number(cfg.retakeThreshold)) && cfg.retakeThreshold !== '' && cfg.retakeThreshold != null ? Number(cfg.retakeThreshold) : 15.5, courseIds: courses.length && b.mode !== 'json' ? courses.map((c) => c.courseId) : ['json'], perCourse: combined.perCourse, groupMap: (cfg.groups || {})[key] || {}, importedAt, actor: user.username, limit: Number(cfg.hardTaskLimit) || 10 };
+  const ctx = { retakeThreshold: kind === 'st' && cfg.retakeThreshold !== '' && cfg.retakeThreshold != null && Number.isFinite(Number(cfg.retakeThreshold)) ? Number(cfg.retakeThreshold) : null, courseIds: courses.length && b.mode !== 'json' ? courses.map((c) => c.courseId) : ['json'], perCourse: combined.perCourse, groupMap: (cfg.groups || {})[key] || {}, importedAt, actor: user.username, limit: Number(cfg.hardTaskLimit) || 10 };
   const period = await targetPeriod(user, streamId, month, week, !!b.apply);
   const existing = period.id ? await findReport('st', streamId, subjectId, period.id) : null;
   const merged = mergePlatformResult(existing && existing.data, result, ctx);
   merged.summary.warnings.unshift(...combined.warnings, ...combined.perCourse.filter((c) => !c.found).map((c) => `«${c.courseName || c.courseId}» курсында бұл аптаға СТ табылмады${c.error ? ' (' + c.error + ')' : ''}.`));
   merged.summary.courses = combined.perCourse;
   if (offset) merged.summary.warnings.unshift(`${subj.name} платформада ${offset} ай кеш жүреді: платформаның ${srcLabel} СТ-сы сайтта ${period.label}да көрсетіледі.`);
-  const out = { period: { label: period.label, exists: !!period.id }, sourcePeriod: offset ? srcLabel : null, reportId: existing ? existing.id : null, status: existing ? existing.status : 'new', summary: merged.summary };
+  if (kind === 'at') merged.summary.warnings.unshift(`4-апта — АТ (айлық тест): платформадан ${srcLabel} айлық тесті оқылды (${result.max} балл, қайта тапсыру шегі ${merged.data.retake.threshold}).`);
+  const out = { kind, period: { label: period.label, exists: !!period.id }, sourcePeriod: offset ? srcLabel : null, reportId: existing ? existing.id : null, status: existing ? existing.status : 'new', summary: merged.summary };
   if (b.apply) {
     let rep = existing;
     if (!rep) rep = (await createReport(user, { type: 'st', stream_id: streamId, subject_id: subjectId, period: { id: period.id }, data: {} })).report;
@@ -252,7 +256,8 @@ export default route({
       for (const c of courses) {
         try {
           const { tests } = await discoverTests(c.courseId);
-          tests.filter((t) => t.kind === 'st').forEach((t) => { const k = `${t.month}.${t.week}`; if (!seen.has(k)) seen.set(k, t); });
+          // СТ — 1–3-апталарда, АТ (айлық тест) — 4-аптада.
+          tests.filter((t) => t.kind === 'st' || t.kind === 'at').forEach((t) => { const w = t.kind === 'at' ? 4 : t.week; const k = `${t.month}.${w}`; if (!seen.has(k)) seen.set(k, { ...t, week: w }); });
         } catch (e) {
           throw httpError(502, `${c.courseName || c.courseId}: ${e.message}`, 'platform_error');
         }
