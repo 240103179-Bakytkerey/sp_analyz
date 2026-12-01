@@ -786,6 +786,7 @@ function renderActs() {
   $('#acts').innerHTML = html;
   acts = $$('#acts > .act');
   acts.forEach(function (a) { if (!a.hasAttribute('data-subj')) a.setAttribute('data-subj', pageSubj()); });
+  seams();
   var rail = $('#railNums');
   var n = $$('#acts > .act.teacher[data-idx]').length;
   var railItems = []; for (var k = 0; k < n; k++) railItems.push('<span data-i="' + k + '">' + pad2(k) + '</span>');
@@ -796,6 +797,18 @@ function renderActs() {
   typesetMath($('#acts'));
   watchLazyTasks();
   if (!reduceMotion) { var intro = $('.act.intro'); if (intro) intro.classList.add('boot'); }
+}
+/** Көрші бөлімдердің түсі әртүрлі болса, шекарада кенет ауысу емес, жұмсақ өту: әр бөлім көршісінің түсін біледі. */
+function seams() {
+  var bg = acts.map(function (a) { return getComputedStyle(a).getPropertyValue('--bgc').trim(); });
+  acts.forEach(function (a, i) {
+    var prev = i > 0 && bg[i - 1] && bg[i - 1] !== bg[i] ? bg[i - 1] : '';
+    var next = i < acts.length - 1 && bg[i + 1] && bg[i + 1] !== bg[i] ? bg[i + 1] : '';
+    if (prev) a.style.setProperty('--prevbg', prev); else a.style.removeProperty('--prevbg');
+    if (next) a.style.setProperty('--nextbg', next); else a.style.removeProperty('--nextbg');
+    a.toggleAttribute('data-seam-top', !!prev);
+    a.toggleAttribute('data-seam-bottom', !!next);
+  });
 }
 function btRosterHTML(list, period) {
   var i = 0, combosIn = [];

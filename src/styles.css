@@ -920,3 +920,9 @@ code{font-size:12px}
   .aBar .aStatus{display:none}
 }
 @media (max-width:760px){.aBar{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),#0000);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),#0000);padding-right:28px}}
+
+/* ===== Бөлімдер арасындағы жұмсақ өту: шекарада екі түс ортақ аралас түске біртіндеп ауысады ===== */
+.act[data-seam-top]>.pin::before,.act[data-seam-bottom]>.pin::after{content:"";position:absolute;left:0;right:0;z-index:-1;height:clamp(110px,20vh,220px);pointer-events:none}
+.act[data-seam-top]>.pin::before{top:0;background:linear-gradient(to bottom,color-mix(in oklab,var(--prevbg) 50%,var(--bgc)),color-mix(in oklab,var(--prevbg) 28%,var(--bgc)) 30%,color-mix(in oklab,var(--prevbg) 10%,var(--bgc)) 62%,var(--bgc))}
+.act[data-seam-bottom]>.pin::after{bottom:0;background:linear-gradient(to top,color-mix(in oklab,var(--nextbg) 50%,var(--bgc)),color-mix(in oklab,var(--nextbg) 28%,var(--bgc)) 30%,color-mix(in oklab,var(--nextbg) 10%,var(--bgc)) 62%,var(--bgc))}
+.act[data-seam-top]>.pin,.act[data-seam-bottom]>.pin{isolation:isolate}
