@@ -778,9 +778,10 @@ function btCoreAct(c, i) {
       var v = c.counts[k[0]];
       return '<div class="coreCount' + (n === 2 ? ' low' : '') + '"><b>' + (isNum(v) ? fmtInt(v) : '—') + '</b><span>' + esc(k[1]) + '</span></div>';
     }).join('') + '</div>' +
-    (combos.length ? '<div class="miniTable"><p class="blockTitle">Комбо бойынша</p><table><thead><tr><th></th><th>Ортақ балл</th><th>Алдыңғы БТ</th></tr></thead><tbody>' + combos.map(function (x) {
-      return '<tr><th>' + esc(x.code) + '</th><td>' + fmtNum(x.avg) + '<small>/' + c.max + '</small></td><td>' + (isNum(x.prev) ? fmtNum(x.prev) + ' <small>' + (x.avg > x.prev ? '▲' : x.avg < x.prev ? '▼' : '=') + '</small>' : '<small>—</small>') + '</td></tr>';
-    }).join('') + '<tr class="totalRow"><th>Ортақ</th><td><b>' + fmtNum(c.avg) + '</b><small>/' + c.max + '</small></td><td></td></tr></tbody></table></div>' : '') +
+    (combos.length ? '<div class="miniTable"><p class="blockTitle">Комбо бойынша</p><table><thead><tr><th></th><th>Ортақ балл</th>' + c.countLabels.map(function (k) { return '<th>' + esc(k[2]) + '</th>'; }).join('') + '</tr></thead><tbody>' + combos.map(function (x) {
+      return '<tr><th>' + esc(x.code) + '</th><td>' + fmtNum(x.avg) + '<small>/' + c.max + '</small>' + (isNum(x.prev) ? ' <small title="Алдыңғы БТ: ' + fmtNum(x.prev) + '">' + (x.avg > x.prev ? '▲' : x.avg < x.prev ? '▼' : '=') + '</small>' : '') + '</td>' +
+        c.countLabels.map(function (k) { var v = (x.counts || {})[k[0]]; return '<td>' + (isNum(v) ? fmtInt(v) : '—') + '</td>'; }).join('') + '</tr>';
+    }).join('') + '<tr class="totalRow"><th>Барлығы</th><td><b>' + fmtNum(c.avg) + '</b><small>/' + c.max + '</small></td>' + c.countLabels.map(function (k) { var v = c.counts[k[0]]; return '<td><b>' + (isNum(v) ? fmtInt(v) : '—') + '</b></td>'; }).join('') + '</tr></tbody></table></div>' : '') +
     (c.hardTopics.length ? '<div class="mentorBlock"><p class="blockTitle">Қиындықтар</p><ul class="plain">' + c.hardTopics.map(function (x) { return '<li>' + inline(x) + '</li>'; }).join('') + '</ul></div>' : '') +
     mentorHTML('Ұсыныс', c.recommendation, 'tips') + btMeta(c) + '</div>' + photoHTML(t, subj, i) + ACT_CLOSE;
 }

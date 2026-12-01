@@ -310,8 +310,8 @@ test('БТ: пән таңдалса — тек сол пән жазылған к
 });
 
 test('БТ · негізгі пән (МС): комбо бойынша балл, жалпысы өзі есептеледі, бөлек анализ', async () => {
-  const data = { combos: [{ comboId: 'c_bh', avg: 8.4 }, { comboId: 'c_fizmat', avg: 9.2 }], counts: { top: 5, second: 7, low: 3 }, hardTopics: ['Пайыз есептері'], recommendation: 'Пайызды қайталау' };
-  const bad = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'bt', stream_id: 'sp1', scope: 'core:math_lit', period: { month: 9 }, data: { ...data, counts: { top: 5 } } } });
+  const data = { combos: [{ comboId: 'c_bh', avg: 8.4, counts: { top: 2, second: 4, low: 1 } }, { comboId: 'c_fizmat', avg: 9.2, counts: { top: 3, second: 3, low: 2 } }], hardTopics: ['Пайыз есептері'], recommendation: 'Пайызды қайталау' };
+  const bad = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'bt', stream_id: 'sp1', scope: 'core:math_lit', period: { month: 9 }, data: { ...data, combos: [{ comboId: 'c_bh', avg: 8.4, counts: { top: 2 } }] } } });
   assert.equal(bad.status, 200, JSON.stringify(bad.body)); // жоба толық емес болса да сақталады
   const pb = await call(A.reports, { method: 'POST', url: '/api/reports?action=publish', cookie: mentor, body: { id: bad.body.report.id, version: bad.body.report.version } });
   assert.equal(pb.status, 400);
@@ -326,7 +326,8 @@ test('БТ · негізгі пән (МС): комбо бойынша балл, 
   assert.equal(c.core.code, 'МС');
   assert.equal(Math.round(c.avg * 100) / 100, 8.8); // (8,4 + 9,2) / 2
   assert.equal(c.max, 10);
-  assert.deepEqual(c.counts, { top: 5, second: 7, low: 3 });
+  assert.deepEqual(c.counts, { top: 5, second: 7, low: 3 }); // комбинациялардың қосындысы
+  assert.deepEqual(c.combos.find((x) => x.comboId === 'c_bh').counts, { top: 2, second: 4, low: 1 });
   const other = await call(A.view, { cookie: viewer, url: '/api/view?type=bt&stream=sp1&subject=biology&period=' + encodeURIComponent('bt-9-ай БТ') });
   assert.equal(other.body.bt.filter((b) => b.kind === 'core').length, 0);
 });

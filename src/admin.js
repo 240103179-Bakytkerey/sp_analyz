@@ -361,24 +361,27 @@ function scopeName(scope) {
   if (/^core:/.test(scope || '')) { var k = scope.slice(5); return (BT_CORE[k] ? BT_CORE[k].code : k) + ' · негізгі пән'; }
   return scope === 'all' || !scope ? 'Барлық комбинация' : (comboOf(scope) || {}).code || scope;
 }
-function emptyCore() { return { comparable: true, combos: [], counts: {}, hardTopics: [], recommendation: '' }; }
+function emptyCore() { return { comparable: true, combos: [], hardTopics: [], recommendation: '' }; }
 /** Негізгі пән (МС / ТАРИХ): комбо бойынша ортақ балл → жалпысы өзі есептеледі; санақтар, қиындықтар, ұсыныс. */
 function btCoreForm(d, core) {
   var def = BT_CORE[core];
   return '<div class="aCard"><h3>' + esc(def.code) + ' · комбо бойынша</h3><p class="aHint">Әр комбинацияның осы пән бойынша ортақ балын жазыңыз (максимал ' + def.max + '). Жалпы ортақ балл — комбинациялардың ортақ балдарының орташасы, өзі есептеледі.</p>' +
     (d.combos || []).map(function (c, i) {
       var p = 'data.combos.' + i;
-      return '<div class="aRow">' + sel(p + '.comboId', c.comboId, [['', '— комбинация —']].concat(cat().combinations.map(function (x) { return [x.id, x.code]; })), { label: 'Комбинация' }) +
-        inp(p + '.avg', c.avg, { label: 'Ортақ балл (/' + def.max + ')', num: true }) + '<button class="aBtn ghost danger" type="button" data-del="combos.' + i + '">✕</button></div>';
-    }).join('') + '<div class="aRow"><button class="aBtn" type="button" data-add="core-combos">+ Комбинация</button></div></div>' +
-    '<div class="aCard liveSum" id="liveSum">' + coreSummary(d) + '</div>' +
-    '<div class="aCard"><h3>Нәтиже</h3><div class="aRow">' + def.counts.map(function (k) { return inp('data.counts.' + k[0], (d.counts || {})[k[0]], { label: k[1] + ' (саны)', num: true }); }).join('') + '</div>' +
+      return '<div class="aLesson coreRow"><div class="aRow"><b class="aNum">' + (i + 1) + '</b>' + sel(p + '.comboId', c.comboId, [['', '— комбинация —']].concat(cat().combinations.map(function (x) { return [x.id, x.code]; })), { label: 'Комбинация' }) +
+        inp(p + '.avg', c.avg, { label: 'Ортақ балл (/' + def.max + ')', num: true }) +
+        '<button class="aBtn ghost danger" type="button" data-del="combos.' + i + '" aria-label="Комбинацияны өшіру">✕</button></div>' +
+        '<div class="aRow">' + def.counts.map(function (k) { return inp(p + '.counts.' + k[0], (c.counts || {})[k[0]], { label: k[1] + ' (саны)', num: true }); }).join('') + '</div></div>';
+    }).join('') + '<div class="aRow"><button class="aBtn" type="button" data-add="core-combos">+ Комбинация</button></div>' +
     '<label class="aCheck"><input type="checkbox" data-bool="data.comparable"' + (d.comparable !== false ? ' checked' : '') + '>Алдыңғы БТ-мен салыстыруға жарамды</label></div>' +
+    '<div class="aCard liveSum" id="liveSum">' + coreSummary(d) + '</div>' +
     '<div class="aCard"><h3>Қиындықтар мен ұсыныс</h3>' + ta('data.hardTopics', d.hardTopics, { label: 'Қиындықтар (әр жолға біреу)', rows: 3, lines: true }) + ta('data.recommendation', d.recommendation, { label: 'Ұсыныс', rows: 4 }) + '</div>';
 }
 function coreSummary(d) {
   var core = edScope().slice(5), def = BT_CORE[core] || { max: '' }, avg = btCoreAvg(d);
-  return '<h3>Есептеу (алдын ала)</h3><p>Жалпы ортақ балл: <b>' + fmtNum(avg) + (def.max ? ' / ' + def.max : '') + '</b> <small>(' + (d.combos || []).filter(function (c) { return isNum(toNum(c.avg)); }).length + ' комбинацияның ортақ балдарының орташасы)</small></p>';
+  var n = btCoreCounts(d);
+  return '<h3>Есептеу (алдын ала)</h3><p>Жалпы ортақ балл: <b>' + fmtNum(avg) + (def.max ? ' / ' + def.max : '') + '</b> <small>(' + (d.combos || []).filter(function (c) { return isNum(toNum(c.avg)); }).length + ' комбинацияның ортақ балдарының орташасы)</small></p>' +
+    (def.counts ? '<p>' + def.counts.map(function (k) { return esc(k[1]) + ': <b>' + (isNum(n[k[0]]) ? fmtInt(n[k[0]]) : '—') + '</b>'; }).join(' · ') + ' <small>(комбинациялардың қосындысы)</small></p>' : '');
 }
 function btForm(d) {
   if (/^core:/.test(edScope()) && BT_CORE[edScope().slice(5)]) return btCoreForm(d, edScope().slice(5));
@@ -409,7 +412,7 @@ function addItem(key) {
   else if (key === 'difficulties') (d.difficulties = d.difficulties || []).push({ text: '', student: '', count: '' });
   else if (key === 'combos') (d.combos = d.combos || []).push({ comboId: '', score: '', max: (d.overall || {}).max || (d.imported || {}).max || '', submitted: '', retakeCount: '', retakeBase: '', retakePct: '', note: '' });
   else if (key === 'hardTasks') (d.hardTasks = d.hardTasks || []).push({ id: 't' + Date.now().toString(36), variant: '', q: '', title: '', text: '', images: [], wrongPct: '', topic: '', explanation: '' });
-  else if (key === 'core-combos') (d.combos = d.combos || []).push({ comboId: '', avg: '' });
+  else if (key === 'core-combos') (d.combos = d.combos || []).push({ comboId: '', avg: '', counts: {} });
   else if (key === 'subjects') (d.subjects = d.subjects || []).push({ subjectId: '', avg: '', max: '', min: '', top3: [], hardTopics: [], recommendation: '' });
   else if (key === 'subjects-extra') (d.subjects = d.subjects || []).push({ subjectId: null, label: 'ОС', avg: '', max: '', min: '', top3: [], hardTopics: [], recommendation: '' });
   else {
