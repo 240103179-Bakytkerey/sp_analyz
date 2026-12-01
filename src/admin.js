@@ -364,7 +364,7 @@ function btForm(d) {
     (d.subjects || []).map(function (s, i) {
       var p = 'data.subjects.' + i;
       return '<div class="aLesson"><div class="aRow"><b class="aNum">' + (i + 1) + '</b>' + (s.subjectId || !s.label ? sel(p + '.subjectId', s.subjectId || '', [['', '— пән —']].concat(subjOpts()), { label: 'Пән' }) : inp(p + '.label', s.label, { label: 'Қосымша көрсеткіш атауы' })) +
-        inp(p + '.avg', s.avg, { label: 'Ортақ балл', num: true }) + inp(p + '.max', s.max, { label: 'Макс.', num: true }) + inp(p + '.min', s.min, { label: 'Мин.', num: true }) + inp(p + '.participants', s.participants, { label: 'Тапсырды', num: true }) + '<button class="aBtn ghost danger" type="button" data-del="subjects.' + i + '">✕</button></div>' +
+        inp(p + '.avg', s.avg, { label: 'Ортақ балл', num: true }) + inp(p + '.max', s.max, { label: 'Макс.', num: true }) + inp(p + '.min', s.min, { label: 'Мин.', num: true }) + '<button class="aBtn ghost danger" type="button" data-del="subjects.' + i + '">✕</button></div>' +
         '<p class="aSrc">Пән бойынша ТОП-3</p>' + topRows(p + '.top3', s.top3) +
         ta(p + '.hardTopics', s.hardTopics, { label: 'Қиындықтар (әр жолға біреу)', rows: 2, lines: true }) + ta(p + '.recommendation', s.recommendation, { label: 'Ұсыныс', rows: 2 }) + '</div>';
     }).join('') + '<div class="aRow"><button class="aBtn" type="button" data-add="subjects">+ Пән</button><button class="aBtn" type="button" data-add="subjects-extra">+ Қосымша көрсеткіш (мысалы ОС)</button><button class="aBtn ghost" type="button" data-a="bt-all-subjects">Ағымның барлық пәнін қосу</button></div></div>';
@@ -383,8 +383,8 @@ function addItem(key) {
   else if (key === 'difficulties') (d.difficulties = d.difficulties || []).push({ text: '', student: '', count: '' });
   else if (key === 'combos') (d.combos = d.combos || []).push({ comboId: '', score: '', max: (d.overall || {}).max || (d.imported || {}).max || '', submitted: '', retakeCount: '', retakeBase: '', retakePct: '', note: '' });
   else if (key === 'hardTasks') (d.hardTasks = d.hardTasks || []).push({ id: 't' + Date.now().toString(36), variant: '', q: '', title: '', text: '', images: [], wrongPct: '', topic: '', explanation: '' });
-  else if (key === 'subjects') (d.subjects = d.subjects || []).push({ subjectId: '', avg: '', max: '', min: '', participants: '', top3: [], hardTopics: [], recommendation: '' });
-  else if (key === 'subjects-extra') (d.subjects = d.subjects || []).push({ subjectId: null, label: 'ОС', avg: '', max: '', min: '', participants: '', top3: [], hardTopics: [], recommendation: '' });
+  else if (key === 'subjects') (d.subjects = d.subjects || []).push({ subjectId: '', avg: '', max: '', min: '', top3: [], hardTopics: [], recommendation: '' });
+  else if (key === 'subjects-extra') (d.subjects = d.subjects || []).push({ subjectId: null, label: 'ОС', avg: '', max: '', min: '', top3: [], hardTopics: [], recommendation: '' });
   else {
     var arr = getPath(d, key); if (!Array.isArray(arr)) { arr = []; setPath(d, key, arr); }
     arr.push({ name: '', score: '' });
@@ -965,7 +965,7 @@ adminEl.addEventListener('click', function (ev) {
       var add = cat().assignments.filter(function (x) { return x.stream_id === sid && have.indexOf(x.subject_id) < 0; }).map(function (x) { return x.subject_id; });
       add.filter(function (x, i) { return add.indexOf(x) === i; }).forEach(function (s) {
         var subj = subjOf(s);
-        (AD.ed.data.subjects = AD.ed.data.subjects || []).push({ subjectId: s, avg: '', max: subj && subj.max_scores && subj.max_scores.bt != null ? subj.max_scores.bt : '', participants: '', top3: [], hardTopics: [], recommendation: '' });
+        (AD.ed.data.subjects = AD.ed.data.subjects || []).push({ subjectId: s, avg: '', max: subj && subj.max_scores && subj.max_scores.bt != null ? subj.max_scores.bt : '', min: '', top3: [], hardTopics: [], recommendation: '' });
       });
       if (!sid) toast('Алдымен ағымды таңдаңыз', 'bad');
       AD.ed.dirty = true; renderAdmin(); return;

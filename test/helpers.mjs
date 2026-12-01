@@ -70,6 +70,6 @@ export function fullBT(d) {
     participants: fill(d.participants, 10),
     overall: { min: 0, ...(d.overall || {}) },
     top3: top(d.top3),
-    subjects: (d.subjects || []).map((s) => ({ ...s, min: fill(s.min, 0), participants: fill(s.participants, 10), top3: top(s.top3), hardTopics: s.hardTopics && s.hardTopics.length ? s.hardTopics : ['Қиындық'], recommendation: fill(s.recommendation, 'Ұсыныс') })),
+    subjects: (d.subjects || []).map((s) => ({ ...s, min: fill(s.min, 0), top3: top(s.top3), hardTopics: s.hardTopics && s.hardTopics.length ? s.hardTopics : ['Қиындық'], recommendation: fill(s.recommendation, 'Ұсыныс') })),
   };
 }

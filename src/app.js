@@ -740,7 +740,7 @@ function btSubjectAct(b, s, i) {
     '<div class="pctRow"><span class="pctNum">' + fmtNum(s.avg) + '</span><span class="pctSign">' + (isNum(s.max) ? '/' + fmtNum(s.max) : '') + '</span><span class="pctCap">пәннің<br>ортақ балы</span></div>' +
     (isNum(s.avg) && isNum(s.max) && s.max > 0 ? '<div class="pctTrack"><div class="pctFill" style="--pct:' + (100 * s.avg / s.max).toFixed(2) + '"></div></div>' : '') +
     '<div class="dynRow">' + dynChip(s.dynamics, s.dynamics && s.dynamics.score, { big: true, bt: true }) + '</div>' +
-    '<p class="meta">' + (isNum(s.min) ? 'Ең төменгі балл ' + fmtNum(s.min) + ' · ' : '') + 'Жалпы контекст: ' + fmtNum(b.overall && b.overall.avg) + (b.overall && isNum(b.overall.max) ? '/' + fmtNum(b.overall.max) : '') + ' жалпы ортақ балл' + (isNum(s.participants) ? ' · ' + fmtInt(s.participants) + ' оқушы' : '') + '</p>' +
+    '<p class="meta">' + (isNum(s.min) ? 'Ең төменгі балл ' + fmtNum(s.min) + ' · ' : '') + 'Жалпы контекст: ' + fmtNum(b.overall && b.overall.avg) + (b.overall && isNum(b.overall.max) ? '/' + fmtNum(b.overall.max) : '') + ' жалпы ортақ балл' + '</p>' +
     (s.top3.length ? '<div class="mentorBlock"><p class="blockTitle">Пән бойынша ТОП-3</p>' + topList(s.top3) + '</div>' : '') +
     (s.hardTopics.length ? '<div class="mentorBlock"><p class="blockTitle">Қиындықтар</p><ul class="plain">' + s.hardTopics.map(function (x) { return '<li>' + inline(x) + '</li>'; }).join('') + '</ul></div>' : '') +
     mentorHTML('Ұсыныс', s.recommendation, 'tips') + '</div>' +
