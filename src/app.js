@@ -673,8 +673,7 @@ function stPanel(e, i) {
     // Рет: тақырыптар мен ұсыныс → қайта тапсыруға қалғандар → қиын болған тапсырмалар (ең соңында).
     (e.data.topics && e.data.topics.length ? '<p class="meta">Тақырыптар: ' + e.data.topics.map(esc).join(' · ') + '</p>' : '') +
     mentorHTML('Келесі аптаға ұсыныс', e.data.mentor.recommendation, 'tips') +
-    fullListHTML(e) +
-    retakeListHTML(e) +
+    stListsHTML(e) +
     (tasks.length ? '<div class="tasks"><p class="blockTitle">Қиын болған тапсырмалар <small>' + tasks.length + '</small></p>' + tasks.map(taskHTML).join('') + '</div>'
       : e.data.hardTasks === null && e.data.taskCount ? '<div class="tasks" data-lazy-tasks="' + esc(e.id) + '"><p class="blockTitle">Қиын болған тапсырмалар <small>' + e.data.taskCount + '</small></p><p class="meta lazyNote">Жүктелуде…</p></div>' : '') +
     metaLine(e) + ackInline(e) + '</div>' + photoHTML(e.teacher, e.subject, i);
@@ -683,21 +682,39 @@ function stPanel(e, i) {
 function groupsOf(e, comboId) {
   return (e.data.groups || []).filter(function (g) { return g.comboId === comboId && g.submitted > 0; }).sort(function (a, b) { return b.score - a.score; });
 }
-/** Толық балл алғандар: саны, үлесі және аттары (комбинациясымен). */
+/** Комбинациялардың реті (қайта тапсыру мен толық балл бағандары бірдей ретпен). */
+function comboOrder(a, b) { return (a ? 0 : 1) - (b ? 0 : 1) || ((comboOf(a) || {}).sort || 0) - ((comboOf(b) || {}).sort || 0); }
+/** Екі баған: сол жақта қайта тапсыруға қалғандар (қызыл), оң жақта толық балл алғандар (жасыл). */
+function stListsHTML(e) {
+  var R = retakeListHTML(e), FL = fullListHTML(e);
+  if (!R && !FL) return '';
+  return '<div class="stLists">' + (R || '<div></div>') + (FL || '') + '</div>';
+}
+/** Толық балл (тест максималы: 20, 40, 50…) алғандар — комбинация бойынша, аттарымен. Ешкім болмаса — «бұл аптада жоқ». */
 function fullListHTML(e) {
   var L = e.data.fullList;
   if (!L) return '';
+  var head = '<p class="blockTitle">Толық балл алғандар <small>' + fmtNum(L.max) + '/' + fmtNum(L.max) + ' балл</small></p>';
   var studs = (L.students || []).filter(function (s) { return F.combo === 'all' || s.comboId === F.combo; });
-  return '<div class="fullList"><p class="blockTitle">Толық балл алғандар <small>' + fmtNum(L.max) + ' балл</small></p>' +
-    '<div class="fullHead"><strong>' + fmtInt(F.combo === 'all' ? L.count : studs.length) + '</strong><span>' + (F.combo === 'all' ? 'оқушы · тапсырғандардың ' + fmtPct(L.pct) : 'оқушы осы комбинациядан') + '</span></div>' +
-    (studs.length ? '<ul class="fullNames">' + studs.map(function (s) { var cc = comboOf(s.comboId); return '<li>' + esc(s.name) + (cc && F.combo === 'all' ? ' <small>' + esc(cc.code) + '</small>' : '') + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+  if (!studs.length) return '<div class="fullCol">' + head + '<div class="fullCombo empty"><b>Бұл аптада толық балл алған оқушы жоқ</b></div></div>';
+  var R = e.data.retakeList, bases = {};
+  ((R && R.combos) || []).forEach(function (c) { bases[c.comboId || ''] = c.base; });
+  var by = {}, keys = [];
+  studs.forEach(function (s) { var k = s.comboId || ''; if (!by[k]) { by[k] = []; keys.push(k); } by[k].push(s); });
+  ((R && R.combos) || []).forEach(function (c) { var k = c.comboId || ''; if ((F.combo === 'all' || c.comboId === F.combo) && keys.indexOf(k) < 0) keys.push(k); });
+  keys.sort(function (a, b) { return comboOrder(a || null, b || null); });
+  return '<div class="fullCol">' + head + keys.map(function (k) {
+    var list = by[k] || [], cc = comboOf(k), name = k ? (cc ? cc.code : k) : 'Комбинациясыз', base = bases[k];
+    return '<details class="fullCombo" open><summary><b>' + esc(name) + '</b><span>' + fmtInt(list.length) + (isNum(base) ? ' / ' + fmtInt(base) : '') + ' оқушы</span><strong>' + (isNum(base) ? fmtPct(ratio(list.length, base)) : '') + '</strong></summary>' +
+      (list.length ? '<ol>' + list.map(function (s) { return '<li><span>' + esc(s.name) + (s.group ? ' <small>' + esc(s.group) + '</small>' : '') + '</span><b>' + fmtNum(L.max) + '</b></li>'; }).join('') + '</ol>' : '<p class="meta">Бұл аптада жоқ</p>') + '</details>';
+  }).join('') + '</div>';
 }
 /** Қайта тапсыруға қалғандар: жалпы саны мен үлесі, комбинация бойынша бөлек тізім. */
 function retakeListHTML(e) {
   var L = e.data.retakeList;
   if (!L) return '';
   var list = L.combos.filter(function (c) { return F.combo === 'all' || c.comboId === F.combo; })
-    .sort(function (a, b) { return (a.comboId ? 0 : 1) - (b.comboId ? 0 : 1) || ((comboOf(a.comboId) || {}).sort || 0) - ((comboOf(b.comboId) || {}).sort || 0); });
+    .sort(function (a, b) { return comboOrder(a.comboId, b.comboId); });
   if (!list.length) return '';
   return '<div class="retake"><p class="blockTitle">Қайта тапсыруға қалғандар <small>' + fmtNum(L.threshold) + ' балл және одан төмен</small></p>' +
     list.map(function (c) {

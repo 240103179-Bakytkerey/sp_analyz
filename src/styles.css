@@ -1017,11 +1017,22 @@ code{font-size:12px}
 .miniTable .totalRow th,.miniTable .totalRow td{border-top:2px solid color-mix(in oklab,var(--fgc) 30%,transparent)}
 @media (max-width:420px){.coreCounts{gap:6px}.coreCount{padding:10px}.coreCount span{font-size:10.5px}}
 
-/* СТ: толық балл алғандар */
-.fullList{max-width:560px;margin-top:16px;padding:14px 16px;border-radius:16px;border:1px solid color-mix(in oklab,#2fbf71 45%,transparent);background:color-mix(in oklab,#2fbf71 12%,transparent)}
-.fullHead{display:flex;align-items:baseline;gap:10px;margin:4px 0 6px}
-.fullHead strong{font-family:var(--font-display);font-size:clamp(28px,3.2vw,38px);line-height:1}
-.fullHead span{font-size:13px;opacity:.8}
-.fullNames{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
-.fullNames li{padding:4px 10px;border-radius:999px;background:color-mix(in oklab,var(--fgc) 10%,transparent);font-size:13px}
-.fullNames small{opacity:.65;margin-left:2px}
+
+/* СТ: қайта тапсыру (қызыл) мен толық балл (жасыл) — қатар екі баған */
+.stLists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px 20px;align-items:start;margin-top:16px;max-width:1120px}
+.stLists .retake{margin-top:0;max-width:none}
+.retakeCombo{border-color:color-mix(in oklab,#e5484d 50%,transparent);background:color-mix(in oklab,#e5484d 12%,transparent)}
+.retakeCombo summary strong{color:color-mix(in oklab,#e5484d 55%,var(--fgc))}
+.fullCol{display:grid;gap:8px}
+.fullCombo{border:1px solid color-mix(in oklab,#2fbf71 50%,transparent);border-radius:14px;padding:10px 14px;background:color-mix(in oklab,#2fbf71 13%,transparent)}
+.fullCombo summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:baseline}
+.fullCombo summary::-webkit-details-marker{display:none}
+.fullCombo summary b{font-family:var(--font-display)}
+.fullCombo summary span{font-size:12.5px;opacity:.75}
+.fullCombo summary strong{font-family:var(--font-display);font-size:17px;color:color-mix(in oklab,#2fbf71 60%,var(--fgc))}
+.fullCombo ol{margin:10px 0 2px;padding-left:22px;display:grid;gap:4px;font-size:13px}
+.fullCombo li b{float:right;font-variant-numeric:tabular-nums}
+.fullCombo li small{opacity:.6;margin-left:4px}
+.fullCombo .meta{margin:6px 0 2px}
+.fullCombo.empty{padding:16px}
+.fullCombo.empty b{font-family:var(--font-display);font-size:15px}
