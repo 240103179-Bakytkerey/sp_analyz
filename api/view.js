@@ -11,7 +11,7 @@ export default route({
     const drafts = q.get('drafts') === '1' && user && (user.role === 'mentor' || user.role === 'admin');
     // GET /api/view?tasks=<есеп id> — бір СТ есебінің қиын тапсырмалары (кейін жүктеу)
     if (q.get('tasks')) {
-      const t = await reportTasks(String(q.get('tasks')), drafts);
+      const t = await reportTasks(String(q.get('tasks')), drafts, user);
       if (!t) throw httpError(404, 'Есеп табылмады.', 'not_found');
       return t;
     }

@@ -616,8 +616,13 @@ function optionsHTML(t) {
         (o.image ? '<img src="' + esc(o.image) + '" alt="' + LETTERS.charAt(i) + ' нұсқасының суреті" loading="lazy">' : '') +
         (o.correct ? '<em class="optTag">дұрыс жауап</em>' : trap ? '<em class="optTag">ең көп таңдалған қате</em>' : '') + '</span>' +
         (known ? '<span class="optBar"><span style="width:' + (pct || 0).toFixed(1) + '%"></span></span><span class="optN"><b>' + o.picks + '</b>' + (pct != null ? ' · ' + fmtNum(pct) + '%' : '') + '</span>' : '') +
-        '</div>';
+        whoHTML(o) + '</div>';
     }).join('') + '</div>';
+}
+/** Нұсқаны таңдаған оқушылар: бірден ашық көрінеді, қаласа жабылады (тек жүйеге кірген қолданушыға келеді). */
+function whoHTML(o) {
+  if (!o.who || !o.who.length) return '';
+  return '<details class="optWho" open><summary>Кім таңдады · ' + o.who.length + '</summary><p>' + o.who.map(esc).join(', ') + '</p></details>';
 }
 function pairsHTML(t) {
   if (!t.pairs || !t.pairs.length) return '';

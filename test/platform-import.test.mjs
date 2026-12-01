@@ -70,6 +70,9 @@ test('СТ импорты: топтардың орташасы, нұсқалар
   assert.equal(t.wrongPct, 63.64); // 7 / 11, 2 ондық таңбаға дейін
   assert.deepEqual(t.options.map((o) => [o.correct, o.picks]), [[true, 4], [false, 7], [false, 0]]);
   assert.equal(t.options[2].html, 'Na<sub>2</sub>ZnO<sub>2</sub>');
+  assert.deepEqual(t.options[0].who, ['s10 Оқушы', 's7 Оқушы', 's8 Оқушы', 's9 Оқушы']); // кім таңдады — аты-жөні
+  assert.equal(t.options[1].who.length, 7);
+  assert.deepEqual(t.options[2].who, []);
   assert.equal(t.answered, 11);
   assert.match(t.images[0], /^\/api\/photo\?img=[a-f0-9]+$/);
   const img = await call(A.photo, { url: t.images[0] });
@@ -83,4 +86,14 @@ test('СТ импорты: топтардың орташасы, нұсқалар
   const again = (await call(A.reports, { cookie: admin, url: `/api/reports?id=${rep.id}` })).body.report;
   assert.equal(again.data.hardTasks[0].explanation, 'Цинк оксиді кокспен тотықсызданады');
   assert.equal(again.data.hardTasks[0].options[1].picks, 7);
+  assert.equal(again.data.hardTasks[0].options[1].who.length, 7); // ментор сақтағанда да, қайта импортта да жоғалмайды
+});
+
+test('Кім таңдады: аттар жүйеге кірген қолданушыға ғана беріледі', async () => {
+  const { tasksForTest } = await import('../lib/view.js');
+  const tasks = [{ q: 1, options: [{ text: 'A', picks: 2, who: ['Әлия', 'Бек'] }, { text: 'B', picks: 0 }] }];
+  assert.deepEqual(tasksForTest(tasks, { role: 'viewer' })[0].options[0].who, ['Әлия', 'Бек']);
+  const anon = tasksForTest(tasks, null);
+  assert.equal(anon[0].options[0].who, undefined);
+  assert.equal(anon[0].options[0].picks, 2);
 });
