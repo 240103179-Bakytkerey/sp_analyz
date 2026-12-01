@@ -63,6 +63,16 @@ test('СТ импорты: топтардың орташасы, нұсқалар
   const r = await call(A.import, { method: 'POST', url: '/api/import?action=st', cookie: admin, body: { stream: 'sp1', subject: 'chemistry', month: 4, week: 1, apply: true } });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.summary.score, 15);
+  {
+    const rp = (await call(A.reports, { cookie: admin, url: `/api/reports?id=${r.body.reportId}` })).body.report;
+    assert.equal(rp.data.imported.students.length, 11);
+    assert.equal(rp.data.retake.threshold, 15.5); // әдепкі шек
+    const { stRetakeList } = await import('../lib/calc.js');
+    const L = stRetakeList(rp.data);
+    assert.equal(L.count, 6); // 10 балл алған 6 оқушы ≤ 15,5
+    assert.equal(L.base, 11);
+    assert.equal(rp.data.imported.groups.length, 2);
+  }
   assert.equal(r.body.images, 1);
   const rep = (await call(A.reports, { cookie: admin, url: `/api/reports?id=${r.body.reportId}` })).body.report;
   const t = rep.data.hardTasks[0];

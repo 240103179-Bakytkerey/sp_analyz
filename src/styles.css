@@ -951,3 +951,28 @@ code{font-size:12px}
 .optWho summary:hover,.optWho summary:focus-visible{opacity:1}
 .optWho p{margin:8px 0 2px;line-height:1.6;opacity:.9}
 @container (max-width:600px){.optWho{margin-left:0;grid-column:1/-1}}
+
+/* СТ: комбинация → топтардың орта балы (басқанда ашылады) */
+.grpToggle{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:inherit;font-family:var(--font-display);font-weight:700;border-bottom:1px dashed color-mix(in oklab,var(--fgc) 40%,transparent)}
+.grpToggle i{font-style:normal;font-size:10px;opacity:.7;transition:transform .2s}
+.grpToggle[aria-expanded="true"] i{transform:rotate(180deg)}
+.grpToggle:focus-visible{outline:2px solid var(--accc);outline-offset:3px;border-radius:4px}
+.miniTable .grpRow td{font-size:12.5px;background:color-mix(in oklab,var(--fgc) 5%,transparent)}
+.miniTable .grpRow td:first-child{padding-left:20px}
+/* СТ: қайта тапсыруға қалғандар */
+.retake{max-width:560px;margin-top:16px;display:grid;gap:8px}
+.retakeCombo{border:1px solid color-mix(in oklab,var(--fgc) 16%,transparent);border-radius:14px;padding:10px 14px;background:color-mix(in oklab,var(--fgc) 4%,transparent)}
+.retakeCombo summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:baseline}
+.retakeCombo summary::-webkit-details-marker{display:none}
+.retakeCombo summary b{font-family:var(--font-display)}
+.retakeCombo summary span{font-size:12.5px;opacity:.75}
+.retakeCombo summary strong{font-family:var(--font-display);font-size:17px}
+.retakeCombo ol{margin:10px 0 2px;padding-left:22px;display:grid;gap:4px;font-size:13px}
+.retakeCombo li span{display:inline}
+.retakeCombo li{display:list-item}
+.retakeCombo li b{float:right;font-variant-numeric:tabular-nums}
+.retakeCombo li small{opacity:.6;margin-left:4px}
+
+/* Жариялау алдында бос қалған міндетті өріс */
+.admin .aMissing{border-color:#e5484d !important;box-shadow:0 0 0 3px color-mix(in oklab,#e5484d 28%,transparent)}
+.admin .aChecks.aMissing{border:1px solid #e5484d;border-radius:12px;padding:6px}

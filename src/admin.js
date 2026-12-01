@@ -108,6 +108,7 @@ function renderAdmin() {
       return '<button class="aTab" type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (AD.tab === t[0]) + '">' + t[1] + '</button>';
     }).join('') + '</div><div class="aBody" id="aBody">' + tabBody() + '</div>';
   adminEl.scrollTop = keep;
+  markMissing();
   typesetMath(adminEl);
   renderHeader();
 }
@@ -146,7 +147,7 @@ function reportsHTML() {
 function emptyData(type) {
   if (type === 'ls') return { lessons: [blankLesson()], difficulties: [], mentor: { summary: '', nextSteps: '' } };
   if (type === 'st') return { overallSource: 'auto', overall: {}, combos: [], retake: {}, hardTasks: [], topics: [], mentor: { summary: '', combosAnalysis: '', recommendation: '' } };
-  return { participants: null, comparable: true, overall: {}, top3: [], subjects: [], hardTopics: [], analysis: '', actionPlan: '' };
+  return { participants: null, comparable: true, overall: {}, top3: [], subjects: [] };
 }
 function blankLesson() { return { source: 'manual', date: '', topic: '', combos: [], present: '', total: '', attendancePct: '', liked: '', avg: '', disliked: '', understanding: {}, split: {} }; }
 function newReport(type, prefill) {
@@ -187,8 +188,7 @@ function editorHTML() {
       (type !== 'bt' ? sel('meta.subject_id', m.subject_id, [['', '— пән —']].concat(subjOpts()), { label: 'Пән' }) +
         inp('meta.month', m.month, { label: 'Оқу айы', num: true }) + inp('meta.week', m.week, { label: 'Апта', num: true }) +
         sel('meta.teacher_id', m.teacher_id || sug || '', teacherOpts(), { label: 'Мұғалім' + (sug ? ' (тағайындаудан)' : '') })
-        : inp('meta.test_date', m.test_date, { label: 'Тест күні', type: 'date' }) + inp('meta.label', m.label, { label: 'Атауы (міндетті емес)', ph: 'мысалы: Қараша БТ' }) +
-        inp('meta.cohort', m.cohort, { label: 'Когорта/кезең', ph: 'міндетті емес' }) + sel('meta.scope', m.scope, [['all', 'Барлық комбинация']].concat(cat().combinations.map(function (c) { return [c.id, c.code + ' · ' + c.name]; })), { label: 'Комбинация' })) + '</div>' +
+        : inp('meta.month', m.month, { label: 'Оқу айы', num: true }) + sel('meta.scope', m.scope, [['all', 'Барлық комбинация']].concat(cat().combinations.map(function (c) { return [c.id, c.code + ' · ' + c.name]; })), { label: 'Комбинация' })) + '</div>' +
       (type !== 'bt' && m.stream_id && m.subject_id && !sug ? '<p class="aHint warnText">Бұл ағым мен пәнге тағайындау жоқ — мұғалімді қолмен таңдаңыз немесе Анықтамалықта тағайындау қосыңыз.</p>' : '');
   } else {
     var s = subjOf(r.subject_id), st = streamOf(r.stream_id);
@@ -197,7 +197,7 @@ function editorHTML() {
       (type !== 'bt' ? '<div class="aRow">' + sel('meta.teacher_id', ed.meta.teacher_id, teacherOpts(), { label: 'Мұғалім (осы есепте сақталады; тағайындау өзгерсе де ескі есеп өзгермейді)', cls: 'grow' }) + '</div>' : '');
   }
   var lowc = ed.lowConfidence && ed.lowConfidence.length ? '<div class="aCard warnCard"><b>Telegram мәтінінен алдын ала толтырылды.</b> Барлық мәнді тексеріңіз. Сенімсіз танылғандар: ' + ed.lowConfidence.map(esc).join(', ') + '. Ештеңе сақталған жоқ.</div>' : '';
-  var msgs = (ed.errors.length ? '<div class="aCard errCard"><b>Сақталмады:</b><ul>' + ed.errors.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '') +
+  var msgs = (ed.errors.length ? '<div class="aCard errCard"><b>' + (ed.missing && ed.missing.length ? 'Жарияланбады — бос өрістер қызылмен белгіленді:' : 'Сақталмады:') + '</b><ul>' + ed.errors.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '') +
     (ed.warnings.length ? '<div class="aCard warnCard"><b>Ескерту:</b><ul>' + ed.warnings.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '');
   var form = type === 'ls' ? lsForm(ed.data) : type === 'st' ? stForm(ed.data) : btForm(ed.data);
   var actions = '<div class="aBar"><span class="aStatus"' + (ed.dirty ? ' data-dirty' : '') + '><i></i>' + (ed.dirty ? 'Сақталмаған өзгеріс бар' : ed.isNew ? 'Жаңа есеп' : 'Сақталған') + '</span>' +
@@ -280,16 +280,17 @@ function stForm(d) {
     (imp.groups && imp.groups.length ? '<div class="aTableWrap"><table class="aTable"><thead><tr><th>Топ</th><th>Балл</th><th>Тапсырды</th></tr></thead><tbody>' + imp.groups.map(function (g) { return '<tr><td>' + esc(g.name) + '</td><td>' + fmtNum(g.score) + '</td><td>' + g.submitted + '/' + g.total + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
     '<p class="aSrc">Бұл сандар тек импорт арқылы жаңарады. Ментордың мәтіндері, қайта тапсыру дерегі мен түсіндірмелер қайта импортта сақталады.</p></div>' : '';
   var o = d.overall || {}, rt = d.retake || {};
+  var hasStudents = !!(imp && imp.students && imp.students.length);
   return impHTML + '<div class="aCard"><h3>Жалпы нәтиже</h3><div class="aRow">' +
     sel('data.overallSource', d.overallSource || 'auto', [['auto', 'Автоматты: платформа → қолмен → салмақталған'], ['manual', 'Қолмен енгізілген жалпы мән'], ['weighted', 'Комбинациялардан салмақталған']], { label: 'Жалпы баллдың көзі', cls: 'grow' }) +
     inp('data.overall.score', o.score, { label: 'Ортақ балл', num: true }) + inp('data.overall.max', o.max, { label: 'Максимал балл', num: true }) + inp('data.overall.submitted', o.submitted, { label: 'Тапсырғандар', num: true }) + inp('data.overall.total', o.total, { label: 'Барлық оқушы', num: true }) + '</div>' +
-    '<div class="aRow">' + inp('data.retake.retakeCount', rt.retakeCount, { label: 'Қайта тапсыратындар (жалпы)', num: true }) + inp('data.retake.retakeBase', rt.retakeBase, { label: 'Осы көрсеткіштің оқушы саны', num: true }) + inp('data.retake.retakePct', rt.retakePct, { label: 'немесе дереккөздегі %', num: true }) + '</div>' +
-    '<p class="aSrc">Қайта тапсыру баллдан ойдан шек қойып есептелмейді: нақты санды не дереккөз пайызын енгізіңіз. Бөлгіш белгісіз болса, ойдан табылмайды.</p></div>' +
+    (hasStudents ? retakeEditor(d) : '<div class="aRow">' + inp('data.retake.retakeCount', rt.retakeCount, { label: 'Қайта тапсыратындар (жалпы)', num: true }) + inp('data.retake.retakeBase', rt.retakeBase, { label: 'Осы көрсеткіштің оқушы саны', num: true }) + inp('data.retake.retakePct', rt.retakePct, { label: 'немесе дереккөздегі %', num: true }) + '</div>' +
+    '<p class="aSrc">Платформадан оқушылар тізімі келмеген есеп: қайта тапсыратындар санын не дереккөз пайызын енгізіңіз. Платформадан импорттасаңыз, тізім балл шегі бойынша өзі шығады.</p>') + '</div>' +
     '<div class="aCard"><h3>Комбинациялар бойынша</h3>' + (d.combos || []).map(function (c, i) {
       var p = 'data.combos.' + i;
       return '<div class="aRow">' + sel(p + '.comboId', c.comboId, [['', '— комбинация —']].concat(combosFor(edSubject(), [c.comboId]).map(function (x) { return [x.id, x.code]; })), { label: 'Комбинация' }) +
         inp(p + '.score', c.score, { label: 'Ортақ балл', num: true }) + inp(p + '.max', c.max, { label: 'Макс.', num: true }) + inp(p + '.submitted', c.submitted, { label: 'Тапсырды', num: true }) +
-        inp(p + '.retakeCount', c.retakeCount, { label: 'Қайта тапсыру саны', num: true }) + inp(p + '.retakeBase', c.retakeBase, { label: 'Оқушы саны', num: true }) + inp(p + '.retakePct', c.retakePct, { label: 'немесе %', num: true }) +
+        (hasStudents ? '' : inp(p + '.retakeCount', c.retakeCount, { label: 'Қайта тапсыру саны', num: true }) + inp(p + '.retakeBase', c.retakeBase, { label: 'Оқушы саны', num: true }) + inp(p + '.retakePct', c.retakePct, { label: 'немесе %', num: true })) +
         (c.fromPlatform ? '<span class="chip">балл платформадан</span>' : '') + '<button class="aBtn ghost danger" type="button" data-del="combos.' + i + '">✕</button></div>' +
         ta(p + '.note', c.note, { label: 'Осы комбинация бойынша талдау', rows: 2 });
     }).join('') + '<div class="aRow"><button class="aBtn" type="button" data-add="combos">+ Комбинация</button>' + comboToggleBtn() + '</div></div>' +
@@ -310,6 +311,18 @@ function stForm(d) {
     ta('data.mentor.summary', (d.mentor || {}).summary, { label: 'Мұғалімге қорытынды', rows: 3 }) +
     ta('data.mentor.recommendation', (d.mentor || {}).recommendation, { label: 'Келесі аптаға ұсыныс', rows: 4 }) + '</div>';
 }
+/** Қайта тапсыру: балл шегі (≤ шек) және платформа тізімінен шыққан оқушылар; ментор біреуін алып тастай алады. */
+function retakeEditor(d) {
+  var rt = d.retake || {}, L = stRetakeList(d), excl = rt.excluded || [];
+  var studs = ((d.imported || {}).students || []).filter(function (s) { return isNum(s.score) && isNum(toNum(rt.threshold)) && s.score <= toNum(rt.threshold); })
+    .sort(function (a, b) { return a.score - b.score; });
+  return '<div class="aRow">' + inp('data.retake.threshold', rt.threshold, { label: 'Қайта тапсыру шегі (осы балл және одан төмен)', num: true }) + '</div>' +
+    (L ? '<p class="aHint">Қайта тапсыруға қалғандар: <b>' + L.count + ' / ' + L.base + '</b> оқушы · ' + fmtPct(L.pct) + '. Белгіні алсаңыз, оқушы тізімге кірмейді (мысалы, қайта тапсырып қойса).</p>' : '<p class="aHint warnText">Шекті жазыңыз (әдепкі 15,5).</p>') +
+    (studs.length ? '<div class="aChecks retakeChecks">' + studs.map(function (s) {
+      var cc = comboOf(s.comboId);
+      return '<label class="aCheck"><input type="checkbox" data-retake-name="' + esc(s.name) + '"' + (excl.indexOf(s.name) < 0 ? ' checked' : '') + '>' + esc(s.name) + ' <small>' + fmtNum(s.score) + (cc ? ' · ' + esc(cc.code) : '') + '</small></label>';
+    }).join('') + '</div>' : '');
+}
 function stSummary(d) {
   var o = stOverall(d), r = stRetakeOverall(d);
   var src = { platform: 'платформа', manual: 'қолмен', weighted: 'салмақталған' }[o.source] || (o.reason === 'no_weights' ? 'тапсырған саны белгісіз — есептелмейді' : o.reason === 'max_differs' ? 'максимал балдар әртүрлі' : 'дерек жоқ');
@@ -324,18 +337,17 @@ function topRows(path, list) {
 }
 function btForm(d) {
   var o = d.overall || {};
-  return '<div class="aCard"><h3>Жалпы нәтиже</h3><div class="aRow">' + inp('data.participants', d.participants, { label: 'Тест тапсырғандар', num: true }) + inp('data.overall.avg', o.avg, { label: 'Жалпы ортақ балл', num: true }) + inp('data.overall.max', o.max, { label: 'Жалпы максимал балл', num: true }) +
+  return '<div class="aCard"><h3>Жалпы нәтиже</h3><div class="aRow">' + inp('data.participants', d.participants, { label: 'Тест тапсырғандар', num: true }) + inp('data.overall.avg', o.avg, { label: 'Жалпы ортақ балл', num: true }) + inp('data.overall.max', o.max, { label: 'Максимал балл', num: true }) + inp('data.overall.min', o.min, { label: 'Минимал балл', num: true }) + '</div>' +
     '<label class="aCheck"><input type="checkbox" data-bool="data.comparable"' + (d.comparable !== false ? ' checked' : '') + '>Алдыңғы БТ-мен салыстыруға жарамды</label></div>' +
-    '<h3>Жалпы ТОП-3</h3><p class="aHint">Балл берілсе, тең балл бір орында көрсетіледі; балл жоқ болса — сіз енгізген рет сақталады.</p>' + topRows('data.top3', d.top3) + '</div>' +
+    '<div class="aCard"><h3>Жалпы ТОП-3</h3><p class="aHint">Балл берілсе, тең балл бір орында көрсетіледі; балл жоқ болса — сіз енгізген рет сақталады.</p>' + topRows('data.top3', d.top3) + '</div>' +
     '<div class="aCard"><h3>Пәндер бойынша</h3><p class="aHint">Бір БТ есебі барлық пәнге ортақ: әр мұғалім өз пәнінің нәтижесін көреді. Максимал балды әр пәнге енгізіңіз (барлығына бірдей деп бекітілмейді). «ОС» сияқты қосымша көрсеткіш мұғалімге тағайындалмайды.</p>' +
     (d.subjects || []).map(function (s, i) {
       var p = 'data.subjects.' + i;
       return '<div class="aLesson"><div class="aRow"><b class="aNum">' + (i + 1) + '</b>' + (s.subjectId || !s.label ? sel(p + '.subjectId', s.subjectId || '', [['', '— пән —']].concat(subjOpts()), { label: 'Пән' }) : inp(p + '.label', s.label, { label: 'Қосымша көрсеткіш атауы' })) +
-        inp(p + '.avg', s.avg, { label: 'Ортақ балл', num: true }) + inp(p + '.max', s.max, { label: 'Макс.', num: true }) + inp(p + '.participants', s.participants, { label: 'Тапсырды', num: true }) + '<button class="aBtn ghost danger" type="button" data-del="subjects.' + i + '">✕</button></div>' +
+        inp(p + '.avg', s.avg, { label: 'Ортақ балл', num: true }) + inp(p + '.max', s.max, { label: 'Макс.', num: true }) + inp(p + '.min', s.min, { label: 'Мин.', num: true }) + inp(p + '.participants', s.participants, { label: 'Тапсырды', num: true }) + '<button class="aBtn ghost danger" type="button" data-del="subjects.' + i + '">✕</button></div>' +
         '<p class="aSrc">Пән бойынша ТОП-3</p>' + topRows(p + '.top3', s.top3) +
-        ta(p + '.hardTopics', s.hardTopics, { label: 'Ең қиын тақырыптар (әр жолға біреу)', rows: 2, lines: true }) + ta(p + '.recommendation', s.recommendation, { label: 'Мұғалімге пәндік ұсыныс', rows: 2 }) + '</div>';
-    }).join('') + '<div class="aRow"><button class="aBtn" type="button" data-add="subjects">+ Пән</button><button class="aBtn" type="button" data-add="subjects-extra">+ Қосымша көрсеткіш (мысалы ОС)</button><button class="aBtn ghost" type="button" data-a="bt-all-subjects">Ағымның барлық пәнін қосу</button></div></div>' +
-    '<div class="aCard"><h3>Талдау</h3>' + ta('data.hardTopics', d.hardTopics, { label: 'Жалпы ең қиын тақырыптар (әр жолға біреу)', rows: 3, lines: true }) + ta('data.analysis', d.analysis, { label: 'Жалпы талдау', rows: 4 }) + ta('data.actionPlan', d.actionPlan, { label: 'Келесі кезеңге әрекет жоспары', rows: 4 }) + '</div>';
+        ta(p + '.hardTopics', s.hardTopics, { label: 'Қиындықтар (әр жолға біреу)', rows: 2, lines: true }) + ta(p + '.recommendation', s.recommendation, { label: 'Ұсыныс', rows: 2 }) + '</div>';
+    }).join('') + '<div class="aRow"><button class="aBtn" type="button" data-add="subjects">+ Пән</button><button class="aBtn" type="button" data-add="subjects-extra">+ Қосымша көрсеткіш (мысалы ОС)</button><button class="aBtn ghost" type="button" data-a="bt-all-subjects">Ағымның барлық пәнін қосу</button></div></div>';
 }
 function liveUpdate() {
   var box = $('#liveSum'); if (!box || !AD.ed) return;
@@ -351,8 +363,8 @@ function addItem(key) {
   else if (key === 'difficulties') (d.difficulties = d.difficulties || []).push({ text: '', student: '', count: '' });
   else if (key === 'combos') (d.combos = d.combos || []).push({ comboId: '', score: '', max: (d.overall || {}).max || (d.imported || {}).max || '', submitted: '', retakeCount: '', retakeBase: '', retakePct: '', note: '' });
   else if (key === 'hardTasks') (d.hardTasks = d.hardTasks || []).push({ id: 't' + Date.now().toString(36), variant: '', q: '', title: '', text: '', images: [], wrongPct: '', topic: '', explanation: '' });
-  else if (key === 'subjects') (d.subjects = d.subjects || []).push({ subjectId: '', avg: '', max: '', participants: '', top3: [], hardTopics: [], recommendation: '' });
-  else if (key === 'subjects-extra') (d.subjects = d.subjects || []).push({ subjectId: null, label: 'ОС', avg: '', max: '', participants: '', top3: [], hardTopics: [], recommendation: '' });
+  else if (key === 'subjects') (d.subjects = d.subjects || []).push({ subjectId: '', avg: '', max: '', min: '', participants: '', top3: [], hardTopics: [], recommendation: '' });
+  else if (key === 'subjects-extra') (d.subjects = d.subjects || []).push({ subjectId: null, label: 'ОС', avg: '', max: '', min: '', participants: '', top3: [], hardTopics: [], recommendation: '' });
   else {
     var arr = getPath(d, key); if (!Array.isArray(arr)) { arr = []; setPath(d, key, arr); }
     arr.push({ name: '', score: '' });
@@ -367,13 +379,36 @@ function delItem(key) {
 function metaForCreate() {
   var m = AD.ed.meta, type = AD.ed.type;
   var body = { type: type, stream_id: m.stream_id, data: AD.ed.data };
-  if (type === 'bt') { body.scope = m.scope || 'all'; body.period = { test_date: m.test_date, label: m.label, cohort: m.cohort }; }
+  if (type === 'bt') { body.scope = m.scope || 'all'; body.period = { month: m.month }; }
   else { body.subject_id = m.subject_id; body.period = { month: m.month, week: m.week }; body.teacher_id = m.teacher_id || suggestedTeacher() || null; }
   return body;
+}
+/** Жариялауға кедергі болған бос өрістерді белгілейді (өріс толтырылса, белгі келесі тексеруде кетеді). */
+function markMissing() {
+  var ed = AD.ed;
+  if (!ed || !ed.missing || !ed.missing.length) return;
+  ed.missing.forEach(function (p) {
+    var el = $('[data-path="' + p + '"]', adminEl) || $('[data-combo-toggle="' + p + '"]', adminEl);
+    if (!el) return;
+    var box = el.matches('[data-combo-toggle]') ? el.closest('.aChecks') : el;
+    box.classList.add('aMissing');
+  });
 }
 function saveReport(publish, force) {
   var ed = AD.ed;
   ed.errors = []; ed.warnings = [];
+  ed.missing = [];
+  if (publish) {
+    var miss = requiredMissing(ed.type, ed.data);
+    if (miss.length) {
+      ed.missing = miss.map(function (m) { return m.path; });
+      ed.errors = ['Жоба ретінде бос өріспен де сақтауға болады, ал сайтқа шығару үшін бәрі толтырылуы керек.'].concat(miss.map(function (m) { return 'Толтырылмаған: ' + m.label; }));
+      toast('Жарияланбады: ' + miss.length + ' өріс бос', 'bad');
+      renderAdmin();
+      var first = $('.aMissing', adminEl); if (first) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return Promise.resolve();
+    }
+  }
   var p;
   if (ed.isNew) {
     p = api('POST', '/api/reports', metaForCreate()).then(function (r) {
@@ -760,6 +795,12 @@ adminEl.addEventListener('change', function (ev) {
     setPath(AD.ed, path, list);
     var lesson = getPath(AD.ed, path.replace(/\.combos$/, ''));
     if (lesson) { lesson.combosManual = true; Object.keys(lesson.split || {}).forEach(function (c) { if (list.indexOf(c) < 0) delete lesson.split[c]; }); }
+    AD.ed.dirty = true; renderAdmin(); return;
+  }
+  if (t.hasAttribute('data-retake-name') && AD.ed) {
+    var rtd = AD.ed.data.retake = AD.ed.data.retake || {}, nm = t.getAttribute('data-retake-name');
+    rtd.excluded = (rtd.excluded || []).filter(function (x) { return x !== nm; });
+    if (!t.checked) rtd.excluded.push(nm);
     AD.ed.dirty = true; renderAdmin(); return;
   }
   if (t.hasAttribute('data-bool') && AD.ed) { setPath(AD.ed, t.getAttribute('data-bool'), t.checked); AD.ed.dirty = true; renderAdmin(); return; }

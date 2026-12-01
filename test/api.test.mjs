@@ -1,6 +1,6 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { tempDbDir, call, api } from './helpers.mjs';
+import { tempDbDir, call, api, fullLS, fullST, fullBT } from './helpers.mjs';
 
 const DIR = tempDbDir();
 process.env.LOCAL_DB_DIR = DIR;
@@ -70,7 +70,7 @@ test('рөлдер серверде тексеріледі', async () => {
 
 let lsId;
 test('ЛС есебі: жасау, қатар сақтаудан қорғаныс, жариялау, нұсқалар', async () => {
-  const data = { lessons: [{ sourceId: 'sap-1', source: 'sapaline', combos: ['c_bh', 'c_fh'], present: 56, total: 61, liked: 46, avg: 0, disliked: 0, understanding: { u90: 45, u80: 1, u70: 0, u60: 0, u50: 0, u0: 0 } }], mentor: { summary: 'Жақсы сабақ', nextSteps: '- Тақырыпты бекіту' } };
+  const data = fullLS({ lessons: [{ sourceId: 'sap-1', source: 'sapaline', combos: ['c_bh', 'c_fh'], present: 56, total: 61, liked: 46, avg: 0, disliked: 0, understanding: { u90: 45, u80: 1, u70: 0, u60: 0, u50: 0, u0: 0 } }], mentor: { summary: 'Жақсы сабақ', nextSteps: '- Тақырыпты бекіту' } });
   const c = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'ls', stream_id: 'sp1', subject_id: 'chemistry', period: { month: 5, week: 2 }, data } });
   assert.equal(c.status, 200, JSON.stringify(c.body));
   const rep = c.body.report;
@@ -81,7 +81,7 @@ test('ЛС есебі: жасау, қатар сақтаудан қорғаны�
   let v = await call(A.view, { cookie: viewer, url: '/api/view?type=ls&stream=sp1&subject=chemistry' });
   assert.equal(v.body.entries.length, 0);
   // екі ментор бір нұсқадан сақтайды: екіншісі 409 алады
-  const s1 = await call(A.reports, { method: 'PUT', cookie: mentor, body: { id: rep.id, version: rep.version, data: { ...data, mentor: { summary: 'A', nextSteps: '' } } } });
+  const s1 = await call(A.reports, { method: 'PUT', cookie: mentor, body: { id: rep.id, version: rep.version, data: { ...data, mentor: { summary: 'A', nextSteps: 'Келесі қадам' } } } });
   assert.equal(s1.status, 200);
   const s2 = await call(A.reports, { method: 'PUT', cookie: admin, body: { id: rep.id, version: rep.version, data: { ...data, mentor: { summary: 'B', nextSteps: '' } } } });
   assert.equal(s2.status, 409);
@@ -98,7 +98,7 @@ test('ЛС есебі: жасау, қатар сақтаудан қорғаны�
   assert.equal(e.dynamics.status, 'no_prev_period');
   // мазмұн өзгеріп қайта жарияланса — жаңа жарияланған нұсқа
   const cur = (await call(A.reports, { cookie: mentor, url: `/api/reports?id=${rep.id}` })).body.report;
-  const u = await call(A.reports, { method: 'PUT', cookie: mentor, body: { id: rep.id, version: cur.version, data: { ...cur.data, mentor: { summary: 'Түзетілді', nextSteps: '' } }, publish: true } });
+  const u = await call(A.reports, { method: 'PUT', cookie: mentor, body: { id: rep.id, version: cur.version, data: { ...cur.data, mentor: { summary: 'Түзетілді', nextSteps: 'Келесі қадам' } }, publish: true } });
   assert.equal(u.status, 200, JSON.stringify(u.body));
   assert.equal(u.body.report.published_rev, 2);
   v = await call(A.view, { cookie: viewer, url: '/api/view?type=ls&stream=sp1&subject=chemistry' });
@@ -110,7 +110,7 @@ test('ЛС есебі: жасау, қатар сақтаудан қорғаны�
 test('динамика: ай шекарасы, алдыңғы апта бос болса «дерек жоқ», 0 ≠ жоқ', async () => {
   // SP-2 Химия: 4-ай 4-апта және 5-ай 1-апта
   const mk = async (month, week, liked, total) => {
-    const r = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'ls', stream_id: 'sp2', subject_id: 'chemistry', period: { month, week }, data: { lessons: [{ combos: ['c_bh'], present: total, total, liked, avg: 100 - liked, disliked: 0 }] } } });
+    const r = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'ls', stream_id: 'sp2', subject_id: 'chemistry', period: { month, week }, data: fullLS({ lessons: [{ combos: ['c_bh'], present: total, total, liked, avg: 100 - liked, disliked: 0 }] }) } });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const p = await call(A.reports, { method: 'POST', url: '/api/reports?action=publish', cookie: mentor, body: { id: r.body.report.id, version: r.body.report.version } });
     assert.equal(p.status, 200);
@@ -134,7 +134,7 @@ test('динамика: ай шекарасы, алдыңғы апта бос б
 
 test('СТ: салмақталған жалпы балл, қайта тапсыру төмендесе жақсару, комбинация мен жалпы шатаспайды', async () => {
   const mk = async (month, week, combos) => {
-    const r = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'st', stream_id: 'sp2', subject_id: 'chemistry', period: { month, week }, data: { combos } } });
+    const r = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'st', stream_id: 'sp2', subject_id: 'chemistry', period: { month, week }, data: fullST({ combos }) } });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     await call(A.reports, { method: 'POST', url: '/api/reports?action=publish', cookie: mentor, body: { id: r.body.report.id, version: r.body.report.version } });
   };
@@ -195,10 +195,10 @@ test('қайта импорт сандарды жаңартады, ментор 
 });
 
 test('БТ: бір жалпы есеп, пәндік нәтиже мұғаліммен байланысады, ОС сияқты қосымша көрсеткіш', async () => {
-  const r = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'bt', stream_id: 'sp1', scope: 'c_bh', period: { test_date: '2026-11-08' }, data: {
+  const r = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'bt', stream_id: 'sp1', scope: 'c_bh', period: { month: 5 }, data: fullBT({
     participants: 40, overall: { avg: 92.5, max: 140 }, top3: [{ name: 'Оқушы А', score: 120 }, { name: 'Оқушы Б', score: 120 }, { name: 'Оқушы В', score: 110 }],
     subjects: [{ subjectId: 'chemistry', avg: 31.2, max: 50, top3: [{ name: 'Оқушы А', score: 45 }], hardTopics: ['Электролиз'] }, { label: 'ОС', avg: 7.1, max: 10 }],
-  } } });
+  }) } });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   await call(A.reports, { method: 'POST', url: '/api/reports?action=publish', cookie: mentor, body: { id: r.body.report.id, version: r.body.report.version } });
   const v = await call(A.view, { cookie: viewer, url: '/api/view?type=bt&stream=sp1' });
@@ -240,7 +240,7 @@ test('өзгерістер тарихы және қалпына келтіру',
 
 test('QA түзетулері: тапсырмаларды кейін жүктеу рұқсаты, түс валидациясы, session-да артық мән жоқ', async () => {
   // СТ жобасы — көрушіге тапсырмалары берілмейді; жарияланғаннан кейін беріледі
-  const c = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'st', stream_id: 'sp1', subject_id: 'informatics', period: { month: 5, week: 1 }, data: { hardTasks: [{ text: 'Есеп мәтіні', wrongPct: 40 }] } } });
+  const c = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'st', stream_id: 'sp1', subject_id: 'informatics', period: { month: 5, week: 1 }, data: fullST({ hardTasks: [{ text: 'Есеп мәтіні', wrongPct: 40 }] }) } });
   assert.equal(c.status, 200, JSON.stringify(c.body));
   const id = c.body.report.id;
   assert.equal((await call(A.view, { cookie: viewer, url: `/api/view?tasks=${id}` })).status, 404);
@@ -253,4 +253,26 @@ test('QA түзетулері: тапсырмаларды кейін жүкте�
   assert.equal((await call(A.catalog, { method: 'POST', cookie: admin, body: { kind: 'subjects', item: { id: 'chemistry', color: '#007EFF' } } })).status, 200);
   const s = await call(A.session, {});
   assert.equal('hasUsers' in s.body, false);
+});
+
+test('Жариялау: бос өріс болса жарияланбайды, жоба сақтала береді; БТ кезеңі — ағым × ай', async () => {
+  const c = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'ls', stream_id: 'sp3', subject_id: 'physics', period: { month: 6, week: 1 }, data: { lessons: [{ combos: ['c_fh'], present: 10, total: 12, liked: 5, avg: 1, disliked: 0 }], mentor: { summary: 'Бар', nextSteps: '' } } } });
+  assert.equal(c.status, 200, JSON.stringify(c.body)); // жоба бос өріспен сақталады
+  const p = await call(A.reports, { method: 'POST', url: '/api/reports?action=publish', cookie: mentor, body: { id: c.body.report.id, version: c.body.report.version } });
+  assert.equal(p.status, 400);
+  assert.equal(p.body.error, 'incomplete');
+  assert.ok(p.body.details.some((x) => /Келесі қадам/.test(x)));
+  assert.ok(p.body.details.some((x) => /күні/.test(x)));
+  const b = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'bt', stream_id: 'sp2', scope: 'all', period: { month: 4 }, data: fullBT({ overall: { avg: 50, max: 140, min: 20 }, subjects: [{ subjectId: 'chemistry', avg: 30, max: 50, min: 5 }] }) } });
+  assert.equal(b.status, 200, JSON.stringify(b.body));
+  const pb = await call(A.reports, { method: 'POST', url: '/api/reports?action=publish', cookie: mentor, body: { id: b.body.report.id, version: b.body.report.version } });
+  assert.equal(pb.status, 200, JSON.stringify(pb.body));
+  const v = await call(A.view, { cookie: viewer, url: '/api/view?type=bt&stream=sp2' });
+  assert.equal(v.body.bt[0].period.label, '4-ай БТ');
+  assert.equal(v.body.bt[0].overall.min, 20);
+  assert.equal(v.body.bt[0].subjects[0].min, 5);
+  assert.equal('analysis' in v.body.bt[0], false);
+  // минимал балл ортақ балдан үлкен болмайды
+  const bad = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'bt', stream_id: 'sp3', scope: 'all', period: { month: 4 }, data: { overall: { avg: 10, max: 20, min: 15 } } } });
+  assert.equal(bad.status, 400);
 });

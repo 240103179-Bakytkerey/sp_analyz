@@ -162,7 +162,7 @@ async function importSt(user, b) {
   }
   const result = combined.result;
   const importedAt = new Date().toISOString();
-  const ctx = { courseIds: courses.length && b.mode !== 'json' ? courses.map((c) => c.courseId) : ['json'], perCourse: combined.perCourse, groupMap: (cfg.groups || {})[key] || {}, importedAt, actor: user.username, limit: Number(cfg.hardTaskLimit) || 10 };
+  const ctx = { retakeThreshold: Number.isFinite(Number(cfg.retakeThreshold)) && cfg.retakeThreshold !== '' && cfg.retakeThreshold != null ? Number(cfg.retakeThreshold) : 15.5, courseIds: courses.length && b.mode !== 'json' ? courses.map((c) => c.courseId) : ['json'], perCourse: combined.perCourse, groupMap: (cfg.groups || {})[key] || {}, importedAt, actor: user.username, limit: Number(cfg.hardTaskLimit) || 10 };
   const period = await targetPeriod(user, streamId, month, week, !!b.apply);
   const existing = period.id ? await findReport('st', streamId, subjectId, period.id) : null;
   const merged = mergePlatformResult(existing && existing.data, result, ctx);
