@@ -32,6 +32,8 @@ before(async () => {
     if (req.headers.authorization !== 'Bearer ' + token) { res.statusCode = 401; return send({}); }
     if (u === '/v1/headteacher/courses/C1/groups') return send([{ id: 'g1', name: 'Г1', curator: { firstname: 'Айгүл', lastname: 'Бір' } }, { id: 'g2', name: 'Г2', curator: { firstname: 'Ерлан', lastname: 'Екі' } }]);
     if (/^\/v1\/headteacher\/groups\/g[12]\/themes\?month=4&week=1$/.test(u)) return send({ themes: [{ themeId: 't1', themeName: 'САБАҚ ТАПСЫРУ', month: 4, week: 1 }] });
+    if (/^\/v1\/headteacher\/groups\/g[12]\/themes\?month=6&week=5$/.test(u)) return send({ themes: [{ themeId: 't3', themeName: 'Қорытынды бақылау', month: 6, week: 5 }] });
+    if (/^\/v3\/headteacher\/groups\/g[12]\/themes\/t3\/lessons\/summary$/.test(u)) return send([{ id: 'L2', name: 'Бақылау', rating: true, ratingTaskType: 'AILYK_TEST', maxScore: 40 }]);
     if (/^\/v1\/headteacher\/groups\/g[12]\/themes\?month=5&week=4$/.test(u)) return send({ themes: [{ themeId: 't2', themeName: 'АЙЛЫҚ ТЕСТ', month: 5, week: 4 }] });
     if (/^\/v1\/headteacher\/groups\/g[12]\/themes/.test(u)) return send({ themes: [] });
     if (/^\/v3\/headteacher\/groups\/g[12]\/themes\/t2\/lessons\/summary$/.test(u)) return send([{ id: 'L2', name: 'Химия АТ 5', rating: true, ratingTaskType: 'AILYK_TEST', maxScore: 40 }]);
@@ -137,4 +139,11 @@ test('АТ платформадан: 4-аптада айлық тест оқыл
   const { stRetakeList, stFullList } = await import('../lib/calc.js');
   assert.equal(stRetakeList(rep.data).count, 6); // 30 балл алған 6 оқушы
   assert.equal(stFullList(rep.data).count, 5); // 40/40
+});
+
+test('АТ басқаша аталып, 5-аптада тұрса да табылады (тест түрі бойынша)', async () => {
+  const r = await call(A.import, { method: 'POST', url: '/api/import?action=st', cookie: admin, body: { stream: 'sp1', subject: 'chemistry', month: 6, week: 4 } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.summary.max, 40);
+  assert.equal(r.body.summary.groups, 2);
 });

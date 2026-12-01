@@ -169,7 +169,19 @@ async function importSt(user, b) {
   const period = await targetPeriod(user, streamId, month, week, !!b.apply);
   const existing = period.id ? await findReport('st', streamId, subjectId, period.id) : null;
   const merged = mergePlatformResult(existing && existing.data, result, ctx);
-  merged.summary.warnings.unshift(...combined.warnings, ...combined.perCourse.filter((c) => !c.found).map((c) => `«${c.courseName || c.courseId}» курсында бұл аптаға СТ табылмады${c.error ? ' (' + c.error + ')' : ''}.`));
+  // Табылмаған курсқа түсінік: сол айдағы тақырыптардың атаулары (тест басқаша аталса не басқа аптада тұрса көрінеді).
+  const missing = combined.perCourse.filter((c) => !c.found);
+  const hints = {};
+  if (missing.length && b.mode !== 'json') {
+    const { monthThemes } = await import('../lib/platform.js');
+    for (const c of missing) {
+      try {
+        const t = await monthThemes(c.courseId, srcMonth);
+        hints[c.courseId] = t.weeks.length ? ' Платформадағы ' + srcMonth + '-ай тақырыптары: ' + t.weeks.map((w) => `${w.week}-апта: ${w.themes.join(', ')}`).join('; ') + '.' : ` Платформада ${srcMonth}-айға тақырып жоқ.`;
+      } catch { /* түсінік міндетті емес */ }
+    }
+  }
+  merged.summary.warnings.unshift(...combined.warnings, ...missing.map((c) => `«${c.courseName || c.courseId}» курсында ${kindLabel} табылмады${c.error ? ' (' + c.error + ')' : ''} — оның топтары нәтижеге кірмеді.${hints[c.courseId] || ''}`));
   merged.summary.courses = combined.perCourse;
   if (offset) merged.summary.warnings.unshift(`${subj.name} платформада ${offset} ай кеш жүреді: платформаның ${srcLabel} СТ-сы сайтта ${period.label}да көрсетіледі.`);
   if (kind === 'at') merged.summary.warnings.unshift(`4-апта — АТ (айлық тест): платформадан ${srcLabel} айлық тесті оқылды (${result.max} балл, қайта тапсыру шегі ${merged.data.retake.threshold}).`);
