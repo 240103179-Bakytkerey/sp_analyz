@@ -318,6 +318,8 @@ function stForm(d) {
         ta(p + '.note', c.note, { label: 'Осы комбинация бойынша талдау (міндетті емес)', rows: 2 });
     }).join('') + '<div class="aRow"><button class="aBtn" type="button" data-add="combos">+ Комбинация</button>' + comboToggleBtn() + '</div></div>' +
     '<div class="aCard liveSum" id="liveSum">' + stSummary(d) + '</div>' +
+    // Ментордың ұсынысы — сұрақтардан бұрын (сайттағы ретпен бірдей, ұзын тапсырмалар тізімінің астында қалмайды).
+    '<div class="aCard"><h3>Ментор</h3>' + ta('data.mentor.recommendation', (d.mentor || {}).recommendation, { label: 'Келесі аптаға ұсыныс', rows: 5 }) + '</div>' +
     '<div class="aCard"><h3>Қиын тапсырмалар <small>' + (d.hardTasks || []).length + '</small></h3><p class="aHint">Саны шектелмейді. Мәтінде: жаңа жол — абзац, H_2SO_4, x^2, x^{n+1}, **қалың**. Платформадан келген формулалар (MathML) сақталады.</p>' +
     (d.hardTasks || []).map(function (t, i) {
       var p = 'data.hardTasks.' + i;
@@ -328,8 +330,7 @@ function stForm(d) {
         ta(p + '.images', t.images, { label: 'Сурет сілтемелері (әр жолға біреу)', rows: 1, lines: true }) +
         (t.options && t.options.length || t.pairs && t.pairs.length ? '<div class="aField wide"><span>Жауап нұсқалары (платформадан, сайтта көрсетіледі)</span><div class="aPreview">' + optionsHTML(t) + pairsHTML(t) + '</div></div>' : '') +
         ta(p + '.explanation', t.explanation, { label: 'Түсіндірме (міндетті емес)', rows: 3 }) + '</div>';
-    }).join('') + '<button class="aBtn" type="button" data-add="hardTasks">+ Тапсырма</button></div>' +
-    '<div class="aCard"><h3>Ментор</h3>' + ta('data.mentor.recommendation', (d.mentor || {}).recommendation, { label: 'Келесі аптаға ұсыныс', rows: 5 }) + '</div>';
+    }).join('') + '<button class="aBtn" type="button" data-add="hardTasks">+ Тапсырма</button></div>';
 }
 /** Қайта тапсыру: балл шегі (≤ шек) және платформа тізімінен шыққан оқушылар; ментор біреуін алып тастай алады. */
 function retakeEditor(d) {
