@@ -261,7 +261,7 @@ test('Жариялау: бос өріс болса жарияланбайды, �
   const p = await call(A.reports, { method: 'POST', url: '/api/reports?action=publish', cookie: mentor, body: { id: c.body.report.id, version: c.body.report.version } });
   assert.equal(p.status, 400);
   assert.equal(p.body.error, 'incomplete');
-  assert.ok(p.body.details.some((x) => /Келесі қадам/.test(x)));
+  assert.ok(p.body.details.some((x) => /Ұсыныс/.test(x)));
   assert.ok(p.body.details.some((x) => /күні/.test(x)));
   const b = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'bt', stream_id: 'sp2', scope: 'all', period: { month: 4 }, data: fullBT({ overall: { avg: 50, max: 140, min: 20 }, subjects: [{ subjectId: 'chemistry', avg: 30, max: 50, min: 5 }] }) } });
   assert.equal(b.status, 200, JSON.stringify(b.body));

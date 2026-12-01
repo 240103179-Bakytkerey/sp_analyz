@@ -598,7 +598,7 @@ function lsPanel(e, i) {
     (meta.length ? '<p class="meta">' + meta.join(' · ') + '</p>' : '') +
     sharedNote(m) + understandingHTML(m.understanding) + lsBreakdown(e) +
     (D.length ? '<div class="mentorBlock"><p class="blockTitle">Оқушылардың қиындықтары мен пікірлері</p><ul class="plain">' + D.map(function (d) { return '<li>' + inline(d.text) + (isNum(d.count) ? ' <small>· ' + d.count + ' оқушы</small>' : '') + '</li>'; }).join('') + '</ul></div>' : '') +
-    mentorHTML('Ментор қорытындысы', e.data.mentor.summary) + mentorHTML('Келесі қадам', e.data.mentor.nextSteps, 'tips') +
+    mentorHTML('Ментор қорытындысы', e.data.mentor.summary) + mentorHTML('Ұсыныс', e.data.mentor.nextSteps, 'tips') +
     lessonsDetails(e) + metaLine(e) + ackInline(e) + '</div>' + photoHTML(e.teacher, e.subject, i);
 }
 var LETTERS = 'ABCDEFGHIJKLMNOPQRST';

@@ -282,7 +282,7 @@ function lsForm(d) {
       var p = 'data.difficulties.' + i;
       return '<div class="aRow">' + inp(p + '.text', x.text, { label: 'Мәтін', cls: 'grow' }) + inp(p + '.count', x.count, { label: 'Оқушы саны', num: true }) + inp(p + '.student', x.student, { label: 'Оқушы аты (тек толық есепте)' }) + '<button class="aBtn ghost danger" type="button" data-del="difficulties.' + i + '">✕</button></div>';
     }).join('') + '<button class="aBtn" type="button" data-add="difficulties">+ Қосу</button></div>' +
-    '<div class="aCard"><h3>Ментор</h3>' + ta('data.mentor.summary', (d.mentor || {}).summary, { label: 'Қысқаша қорытынды', rows: 4 }) + ta('data.mentor.nextSteps', (d.mentor || {}).nextSteps, { label: 'Мұғалімге келесі қадам / ұсыныс', rows: 4, hint: 'Әр жол — абзац; «- » — тармақ; **қалың**; H_2O, x^2.' }) + '</div>';
+    '<div class="aCard"><h3>Ментор</h3>' + ta('data.mentor.summary', (d.mentor || {}).summary, { label: 'Қысқаша қорытынды', rows: 4 }) + ta('data.mentor.nextSteps', (d.mentor || {}).nextSteps, { label: 'Ұсыныс', rows: 4, hint: 'Әр жол — абзац; «- » — тармақ; **қалың**; H_2O, x^2.' }) + '</div>';
   return html;
 }
 function lsSummary(d) {
