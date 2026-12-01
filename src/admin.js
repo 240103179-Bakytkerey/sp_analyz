@@ -1,7 +1,7 @@
 /* ================= Әкімші бөлімі =================
    Ментор: есеп жасау/өңдеу/жариялау, импорт. Әкімші: + анықтамалық, пайдаланушылар, баптау, тарих.
    Барлық рұқсат серверде тексеріледі — мұнда тек ыңғайлы интерфейс. */
-var AD = { open: false, tab: 'reports', reports: [], rf: { type: '', stream: '', subject: '', status: '' }, ed: null, catKind: 'teachers', users: [], audit: [], imp: { ls: null, json: null, st: null, tg: null, status: null } };
+var AD = { open: false, tab: 'reports', reports: [], sel: {}, rf: { type: '', stream: '', subject: '', status: '' }, ed: null, catKind: 'teachers', users: [], audit: [], imp: { ls: null, json: null, st: null, tg: null, status: null } };
 var adminEl = $('#admin');
 function isAdmin() { return S.user && S.user.role === 'admin'; }
 function deep(o) { return JSON.parse(JSON.stringify(o == null ? null : o)); }
@@ -90,6 +90,26 @@ function closeAdmin() {
   else go();
 }
 function reloadCatalog() { return api('GET', '/api/catalog').then(function (c) { S.catalog = c; }); }
+/** Тізімде таңдалған есептер (сүзгі өзгерсе, көрінбейтіндері таңдаудан шығады). */
+function selectedIds() {
+  AD.sel = AD.sel || {};
+  return AD.reports.filter(function (r) { return AD.sel[r.id]; }).map(function (r) { return r.id; });
+}
+function bulkDelete() {
+  var ids = selectedIds();
+  if (!ids.length) return;
+  var pub = AD.reports.filter(function (r) { return AD.sel[r.id] && r.status === 'published'; }).length;
+  var msg = ids.length + ' есеп толық өшіріледі (нұсқалар тарихымен бірге). Бұл әрекетті қайтару мүмкін емес.' + (pub ? '\n\nОның ' + pub + '-і сайтта жарияланған: оларды да өшірсеңіз, сайттан бірден жоғалады.' : '');
+  var btns = pub ? [['all', 'Бәрін өшіру (' + ids.length + ')', 'danger'], ['drafts', 'Тек жобаларды өшіру (' + (ids.length - pub) + ')', 'primary'], ['no', 'Болдырмау']] : [['all', 'Өшіру (' + ids.length + ')', 'danger'], ['no', 'Болдырмау']];
+  return confirmBox('Таңдалған есептерді өшіру', msg, btns).then(function (a) {
+    if (a !== 'all' && a !== 'drafts') return;
+    if (a === 'drafts' && ids.length === pub) { toast('Таңдалғандардың бәрі жарияланған — жоба жоқ', 'bad'); return; }
+    return api('POST', '/api/reports?action=delete-many', { ids: ids, includePublished: a === 'all' }).then(function (x) {
+      AD.sel = {};
+      return loadReports().then(function () { renderAdmin(); toast(x.deleted.length + ' есеп өшірілді' + (x.skipped.length ? ' · ' + x.skipped.length + ' жарияланған есеп қалды' : '')); });
+    }).catch(function (e) { toast(e.message, 'bad'); });
+  });
+}
 function loadReports() {
   var f = AD.rf, q = [];
   ['type', 'stream', 'subject', 'status'].forEach(function (k) { if (f[k]) q.push(k + '=' + encodeURIComponent(f[k])); });
@@ -125,9 +145,10 @@ function tabBody() {
 /* ---------------- reports list ---------------- */
 function reportsHTML() {
   var f = AD.rf;
+  var canDel = isAdmin(), selN = selectedIds().length;
   var rows = AD.reports.map(function (r) {
     var s = subjOf(r.subject_id), st = streamOf(r.stream_id), c = r.scope !== 'all' ? comboOf(r.scope) : null;
-    return '<tr><td><b>' + TYPES[r.type].short + '</b>' + (r.demo ? ' <span class="chip">демо</span>' : '') + '</td><td>' + esc(st ? st.short : r.stream_id) + '</td><td>' + esc(s ? s.name : r.type === 'bt' ? (c ? c.code : 'Барлығы') : '—') + '</td><td>' + esc(periodLabel(r.period_id)) + '</td>' +
+    return '<tr' + (AD.sel[r.id] ? ' class="aSel"' : '') + '>' + (canDel ? '<td class="aChk"><input type="checkbox" data-sel="' + esc(r.id) + '"' + (AD.sel[r.id] ? ' checked' : '') + ' aria-label="Таңдау"></td>' : '') + '<td><b>' + TYPES[r.type].short + '</b>' + (r.demo ? ' <span class="chip">демо</span>' : '') + '</td><td>' + esc(st ? st.short : r.stream_id) + '</td><td>' + esc(s ? s.name : r.type === 'bt' ? (c ? c.code : 'Барлығы') : '—') + '</td><td>' + esc(periodLabel(r.period_id)) + '</td>' +
       '<td>' + esc(r.teacher_id ? teacherName(r.teacher_id) : '—') + '</td><td>' + statusChip(r) + '</td><td><small>' + esc(r.updated_by || '') + '<br>' + esc(fmtDate(r.updated_at)) + '</small></td>' +
       '<td><button class="aBtn" type="button" data-open="' + esc(r.id) + '">Ашу</button></td></tr>';
   }).join('');
@@ -139,7 +160,9 @@ function reportsHTML() {
     sel('', f.stream, streamOpts('Барлық ағым'), { label: 'Ағым', name: 'rf-stream' }) +
     sel('', f.subject, subjOpts('Барлық пән'), { label: 'Пән', name: 'rf-subject' }) +
     sel('', f.status, [['', 'Кез келген'], ['draft', 'Жоба'], ['published', 'Сайтта']], { label: 'Күйі', name: 'rf-status' }) + '</div>' +
-    (rows ? '<div class="aTableWrap"><table class="aTable"><thead><tr><th>Түрі</th><th>Ағым</th><th>Пән / комб.</th><th>Кезең</th><th>Мұғалім</th><th>Күйі</th><th>Өзгерткен</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' :
+    (canDel && rows ? '<div class="aRow bulkBar"><span class="aSrc">' + (selN ? selN + ' есеп таңдалды' : 'Өшіру үшін есептерді белгілеңіз') + '</span>' +
+      (selN ? '<button class="aBtn danger" type="button" data-a="bulk-delete">Таңдалғандарды өшіру (' + selN + ')</button><button class="aBtn ghost" type="button" data-a="bulk-clear">Белгіні алу</button>' : '') + '</div>' : '') +
+    (rows ? '<div class="aTableWrap"><table class="aTable"><thead><tr>' + (canDel ? '<th class="aChk"><input type="checkbox" data-sel-all' + (selN && selN === AD.reports.length ? ' checked' : '') + ' aria-label="Барлығын таңдау"></th>' : '') + '<th>Түрі</th><th>Ағым</th><th>Пән / комб.</th><th>Кезең</th><th>Мұғалім</th><th>Күйі</th><th>Өзгерткен</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' :
       '<div class="aEmpty">Сүзгіге сай есеп жоқ. Жоғарыдан жаңа есеп жасаңыз немесе Импорт бөлімін қолданыңыз.</div>') + '</div>';
 }
 
@@ -794,6 +817,8 @@ adminEl.addEventListener('change', function (ev) {
     if (lesson) { lesson.combosManual = true; Object.keys(lesson.split || {}).forEach(function (c) { if (list.indexOf(c) < 0) delete lesson.split[c]; }); }
     AD.ed.dirty = true; renderAdmin(); return;
   }
+  if (t.hasAttribute('data-sel')) { AD.sel = AD.sel || {}; if (t.checked) AD.sel[t.getAttribute('data-sel')] = true; else delete AD.sel[t.getAttribute('data-sel')]; renderAdmin(); return; }
+  if (t.hasAttribute('data-sel-all')) { AD.sel = {}; if (t.checked) AD.reports.forEach(function (r) { AD.sel[r.id] = true; }); renderAdmin(); return; }
   if (t.hasAttribute('data-retake-name') && AD.ed) {
     var rtd = AD.ed.data.retake = AD.ed.data.retake || {}, nm = t.getAttribute('data-retake-name');
     rtd.excluded = (rtd.excluded || []).filter(function (x) { return x !== nm; });
@@ -901,6 +926,8 @@ adminEl.addEventListener('click', function (ev) {
   if ((b = t.closest('[data-a]'))) {
     var a = b.getAttribute('data-a');
     if (a === 'all-combos') { AD.allCombos = !AD.allCombos; renderAdmin(); return; }
+    if (a === 'bulk-delete') { guarded('bulk-delete', bulkDelete); return; }
+    if (a === 'bulk-clear') { AD.sel = {}; renderAdmin(); return; }
     if (a === 'fill-weeks') {
       var fs = impVal('fill-stream'), fm = +impVal('fill-month'), fw = +impVal('fill-weeks');
       AD.fillStream = fs; AD.fillMonth = impVal('fill-month'); AD.fillWeeks = impVal('fill-weeks');

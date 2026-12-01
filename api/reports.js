@@ -6,10 +6,11 @@
 // PUT    /api/reports { id, version, data, teacher_id, publish? }  — сақтау (version сәйкес келмесе 409)
 // POST   /api/reports?action=publish|unpublish|restore { id, version, revisionId? }
 // DELETE /api/reports?id=..                                     — тек жоба күйіндегі есеп, тек әкімші
+// POST   /api/reports?action=delete-many { ids, includePublished } — бірнеше есепті өшіру, тек әкімші
 import { route } from '../lib/route.js';
 import { readBody, httpError } from '../lib/http.js';
 import { requireUser, assertCanEdit } from '../lib/auth.js';
-import { listReports, getReport, createReport, updateReport, publishReport, unpublishReport, restoreRevision, reportRevisions, deleteReport } from '../lib/repo.js';
+import { listReports, getReport, createReport, updateReport, publishReport, unpublishReport, restoreRevision, reportRevisions, deleteReport, deleteReports } from '../lib/repo.js';
 
 const EDITORS = ['admin', 'mentor'];
 
@@ -32,6 +33,10 @@ export default route({
     if (!action) return createReport(user, body);
     if (action === 'publish') return { report: await publishReport(user, String(body.id), body.version) };
     if (action === 'unpublish') return { report: await unpublishReport(user, String(body.id), body.version) };
+    if (action === 'delete-many') {
+      if (user.role !== 'admin') throw httpError(403, 'Есептерді өшіру — әкімшінің әрекеті.', 'forbidden');
+      return deleteReports(user, body.ids, body.includePublished === true);
+    }
     if (action === 'restore') {
       if (user.role !== 'admin') throw httpError(403, 'Нұсқаны қалпына келтіру — әкімшінің әрекеті.', 'forbidden');
       return { report: await restoreRevision(user, String(body.id), Number(body.revisionId), body.version) };

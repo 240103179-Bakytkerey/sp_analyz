@@ -976,3 +976,9 @@ code{font-size:12px}
 /* Жариялау алдында бос қалған міндетті өріс */
 .admin .aMissing{border-color:#e5484d !important;box-shadow:0 0 0 3px color-mix(in oklab,#e5484d 28%,transparent)}
 .admin .aChecks.aMissing{border:1px solid #e5484d;border-radius:12px;padding:6px}
+
+/* Есептерді бірнешеуін таңдап өшіру */
+.aTable .aChk{width:34px;text-align:center}
+.aTable .aChk input{width:17px;height:17px;accent-color:#e5484d;cursor:pointer}
+.aTable tr.aSel td{background:color-mix(in oklab,#e5484d 12%,transparent)}
+.bulkBar{align-items:center;gap:10px;margin:4px 0 10px}

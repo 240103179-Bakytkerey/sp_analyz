@@ -276,3 +276,23 @@ test('Жариялау: бос өріс болса жарияланбайды, �
   const bad = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'bt', stream_id: 'sp3', scope: 'all', period: { month: 4 }, data: { overall: { avg: 10, max: 20, min: 15 } } } });
   assert.equal(bad.status, 400);
 });
+
+test('Бірнеше есепті өшіру: тек әкімші, жарияланғандары рұқсатпен ғана', async () => {
+  const mk = async (week, publish) => {
+    const r = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'ls', stream_id: 'sp1', subject_id: 'geometry', period: { month: 7, week }, data: fullLS({ lessons: [{ combos: ['c_geomat'], present: 10, total: 10, liked: 5, avg: 0, disliked: 0 }] }) } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    if (publish) assert.equal((await call(A.reports, { method: 'POST', url: '/api/reports?action=publish', cookie: mentor, body: { id: r.body.report.id, version: r.body.report.version } })).status, 200);
+    return r.body.report.id;
+  };
+  const d1 = await mk(1), d2 = await mk(2), p1 = await mk(3, true);
+  assert.equal((await call(A.reports, { method: 'POST', url: '/api/reports?action=delete-many', cookie: mentor, body: { ids: [d1] } })).status, 403);
+  const x = await call(A.reports, { method: 'POST', url: '/api/reports?action=delete-many', cookie: admin, body: { ids: [d1, d2, p1] } });
+  assert.equal(x.status, 200, JSON.stringify(x.body));
+  assert.deepEqual(x.body.deleted.sort(), [d1, d2].sort());
+  assert.deepEqual(x.body.skipped, [p1]);
+  assert.equal((await call(A.reports, { cookie: admin, url: `/api/reports?id=${d1}` })).status, 404);
+  const y = await call(A.reports, { method: 'POST', url: '/api/reports?action=delete-many', cookie: admin, body: { ids: [p1], includePublished: true } });
+  assert.deepEqual(y.body.deleted, [p1]);
+  const audit = await call(A.audit, { cookie: admin });
+  assert.ok(audit.body.audit.some((a) => a.entity_id === p1 && a.action === 'delete') || audit.body.audit.some((a) => JSON.stringify(a).includes(p1)));
+});
