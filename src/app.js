@@ -673,6 +673,7 @@ function stPanel(e, i) {
     // Рет: тақырыптар мен ұсыныс → қайта тапсыруға қалғандар → қиын болған тапсырмалар (ең соңында).
     (e.data.topics && e.data.topics.length ? '<p class="meta">Тақырыптар: ' + e.data.topics.map(esc).join(' · ') + '</p>' : '') +
     mentorHTML('Келесі аптаға ұсыныс', e.data.mentor.recommendation, 'tips') +
+    fullListHTML(e) +
     retakeListHTML(e) +
     (tasks.length ? '<div class="tasks"><p class="blockTitle">Қиын болған тапсырмалар <small>' + tasks.length + '</small></p>' + tasks.map(taskHTML).join('') + '</div>'
       : e.data.hardTasks === null && e.data.taskCount ? '<div class="tasks" data-lazy-tasks="' + esc(e.id) + '"><p class="blockTitle">Қиын болған тапсырмалар <small>' + e.data.taskCount + '</small></p><p class="meta lazyNote">Жүктелуде…</p></div>' : '') +
@@ -681,6 +682,15 @@ function stPanel(e, i) {
 /** Комбинацияның топтары (платформа импортындағы топ → комбинация сәйкестігі бойынша). */
 function groupsOf(e, comboId) {
   return (e.data.groups || []).filter(function (g) { return g.comboId === comboId && g.submitted > 0; }).sort(function (a, b) { return b.score - a.score; });
+}
+/** Толық балл алғандар: саны, үлесі және аттары (комбинациясымен). */
+function fullListHTML(e) {
+  var L = e.data.fullList;
+  if (!L) return '';
+  var studs = (L.students || []).filter(function (s) { return F.combo === 'all' || s.comboId === F.combo; });
+  return '<div class="fullList"><p class="blockTitle">Толық балл алғандар <small>' + fmtNum(L.max) + ' балл</small></p>' +
+    '<div class="fullHead"><strong>' + fmtInt(F.combo === 'all' ? L.count : studs.length) + '</strong><span>' + (F.combo === 'all' ? 'оқушы · тапсырғандардың ' + fmtPct(L.pct) : 'оқушы осы комбинациядан') + '</span></div>' +
+    (studs.length ? '<ul class="fullNames">' + studs.map(function (s) { var cc = comboOf(s.comboId); return '<li>' + esc(s.name) + (cc && F.combo === 'all' ? ' <small>' + esc(cc.code) + '</small>' : '') + '</li>'; }).join('') + '</ul>' : '') + '</div>';
 }
 /** Қайта тапсыруға қалғандар: жалпы саны мен үлесі, комбинация бойынша бөлек тізім. */
 function retakeListHTML(e) {

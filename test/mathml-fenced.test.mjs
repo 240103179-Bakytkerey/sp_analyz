@@ -20,3 +20,13 @@ test('СТ: платформадан келген есепке ментор те
   data.mentor.recommendation = 'Келесі аптада қайталау';
   assert.deepEqual(requiredMissing('st', data), []);
 });
+
+test('СТ: толық балл алғандар — саны, үлесі, аттары', async () => {
+  const { stFullList } = await import('../lib/calc.js');
+  const F = stFullList({ imported: { max: 20, students: [{ name: 'Бек', score: 20, comboId: 'c_fh' }, { name: 'Әли', score: 20 }, { name: 'Дана', score: 19.5 }, { name: 'Ерлан', score: 12 }] } });
+  assert.equal(F.count, 2);
+  assert.equal(F.base, 4);
+  assert.equal(F.pct, 50);
+  assert.deepEqual(F.students.map((s) => s.name), ['Әли', 'Бек'].sort((a, b) => a.localeCompare(b)));
+  assert.equal(stFullList({ imported: { max: 20 } }), null);
+});

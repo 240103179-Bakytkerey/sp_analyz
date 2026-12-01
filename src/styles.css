@@ -1016,3 +1016,12 @@ code{font-size:12px}
 .coreCount.low{background:color-mix(in oklab,#e5484d 14%,transparent);border-color:color-mix(in oklab,#e5484d 40%,transparent)}
 .miniTable .totalRow th,.miniTable .totalRow td{border-top:2px solid color-mix(in oklab,var(--fgc) 30%,transparent)}
 @media (max-width:420px){.coreCounts{gap:6px}.coreCount{padding:10px}.coreCount span{font-size:10.5px}}
+
+/* СТ: толық балл алғандар */
+.fullList{max-width:560px;margin-top:16px;padding:14px 16px;border-radius:16px;border:1px solid color-mix(in oklab,#2fbf71 45%,transparent);background:color-mix(in oklab,#2fbf71 12%,transparent)}
+.fullHead{display:flex;align-items:baseline;gap:10px;margin:4px 0 6px}
+.fullHead strong{font-family:var(--font-display);font-size:clamp(28px,3.2vw,38px);line-height:1}
+.fullHead span{font-size:13px;opacity:.8}
+.fullNames{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
+.fullNames li{padding:4px 10px;border-radius:999px;background:color-mix(in oklab,var(--fgc) 10%,transparent);font-size:13px}
+.fullNames small{opacity:.65;margin-left:2px}
