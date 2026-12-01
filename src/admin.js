@@ -662,7 +662,7 @@ function settingsHTML() {
         '<span class="aField"><span>Комбинация</span><span class="aChecks">' + cat().combinations.map(function (c) { return '<label class="aCheck"><input type="checkbox" data-cfg-combo="' + i + '" value="' + c.id + '"' + ((r.combos || []).indexOf(c.id) >= 0 ? ' checked' : '') + '>' + esc(c.code) + '</label>'; }).join('') + '</span></span>' +
         '<button class="aBtn ghost danger" type="button" data-cfg-del="' + i + '">✕</button></div>';
     }).join('') + '<button class="aBtn" type="button" data-a="agym-add">+ Ағым коды</button>' +
-    '<h3>Түсіну деңгейі: SapaLine сауалнама кілттері</h3><p class="aHint">Бос болса, түсіну деңгейін ментор қолмен енгізеді (импорт жорамалмен оқымайды).</p><div class="aRow">' +
+    '<h3>Түсіну деңгейі: SapaLine сауалнама кілттері</h3><p class="aHint">Бос болса, SapaLine-ның стандарт кілттері оқылады: p90_100, p80_90, p70_80, p60_70, p50_60, p0_50. SapaLine-да өріс аты өзгерсе ғана жазыңыз.</p><div class="aRow">' +
     UNDERSTANDING.map(function (c) { return '<label class="aField"><span>' + c.label + '</span><input class="aIn" data-cfg="sap.understandingKeys.' + c.key + '" value="' + esc(sc.understandingKeys[c.key] || '') + '"></label>'; }).join('') + '</div>' +
     '<div class="aRow"><button class="aBtn primary" type="button" data-a="sap-save">SapaLine баптауын сақтау</button></div></div>' +
     '<div class="aCard"><h3>JUZ40 платформасы баптауы</h3><p class="aHint">' + (st.platform.configured ? 'Аккаунт бапталған.' : '<span class="warnText">JUZ40_LOGIN / JUZ40_PASSWORD берілмеген.</span>') + ' Әр ағым × пәнге платформадағы курс id-ін беріңіз. Бір комбинация әрдайым бір курс деп жорамалданбайды: топтардың комбинацияға сәйкестігін «Топ атауы = код» жолдарымен жазыңыз.</p>' +

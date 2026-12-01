@@ -508,11 +508,14 @@ function votesHTML(L, A, X, T) {
 }
 function understandingHTML(u) {
   if (!u || !u.lessons) return '';
-  var max = 0; UNDERSTANDING.forEach(function (c) { max = Math.max(max, u.counts[c.key] || 0); });
+  var share = function (v) { return u.responses ? 100 * (v || 0) / u.responses : null; };
+  // Тақырыпты 80–100% түсінгендердің үлесі — санаттардан тікелей (орташа түсіну пайызы жорамалданбайды).
+  var high = u.responses ? share((u.counts.u90 || 0) + (u.counts.u80 || 0)) : null;
   return '<div class="und"><p class="blockTitle">Тақырыпты түсіну <small>' + fmtInt(u.responses) + ' жауап · сауалнама санаттары</small></p>' +
+    (isNum(high) ? '<p class="undHead"><strong>' + fmtPct(high) + '</strong><span>оқушы тақырыпты 80–100% түсінгенін айтты</span></p>' : '') +
     UNDERSTANDING.map(function (c, i) {
-      var v = u.counts[c.key];
-      return '<div class="voteRow undRow"><span class="voteLabel">' + c.label + '</span><span class="voteTrack"><span class="voteBar" data-tone="' + (i < 2 ? 1 : i < 4 ? 2 : 3) + '" style="--w:' + (u.responses ? (100 * (v || 0) / u.responses).toFixed(2) : 0) + ';--nz:' + (v > 0 ? 1 : 0) + '"></span></span><span class="voteVal">' + (v == null ? '—' : fmtInt(v)) + '</span></div>';
+      var v = u.counts[c.key], p = share(v);
+      return '<div class="voteRow undRow"><span class="voteLabel">' + c.label + '</span><span class="voteTrack"><span class="voteBar" data-tone="' + (i < 2 ? 1 : i < 4 ? 2 : 3) + '" style="--w:' + (isNum(p) ? p.toFixed(2) : 0) + ';--nz:' + (v > 0 ? 1 : 0) + '"></span></span><span class="voteVal">' + (v == null ? '—' : fmtInt(v) + (isNum(p) ? ' <small>' + fmtPct(p) + '</small>' : '')) + '</span></div>';
     }).join('') + '</div>';
 }
 function attendanceHTML(m, dyn) {

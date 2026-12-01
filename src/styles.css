@@ -932,3 +932,12 @@ code{font-size:12px}
   .act.teacher .textCol{flex:1 1 0}
   .act.teacher .photoCol{flex:0 1 clamp(220px,30vw,440px)}
 }
+
+/* Түсіну деңгейі: санат үлесі және 80–100% түсінгендер */
+.undRow{grid-template-columns:84px minmax(0,1fr) auto}
+.undRow .voteVal{min-width:96px;text-align:right;white-space:nowrap}
+.undRow .voteVal small{font-size:.78em;opacity:.7;margin-left:4px}
+.undHead{display:flex;align-items:baseline;gap:10px;margin:4px 0 10px}
+.undHead strong{font-family:var(--font-display);font-size:clamp(26px,3vw,34px);line-height:1}
+.undHead span{font-size:13px;opacity:.8}
+@media (max-width:760px){.undRow{grid-template-columns:70px minmax(0,1fr) auto}.undRow .voteVal{min-width:84px}}
