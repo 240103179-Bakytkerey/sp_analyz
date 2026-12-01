@@ -603,7 +603,8 @@ function lsPanel(e, i) {
 }
 var LETTERS = 'ABCDEFGHIJKLMNOPQRST';
 function optionsHTML(t) {
-  var ops = t.options || [];
+  // Бос нұсқа (жауабын оқушы өзі жазатын тапсырма) көрсетілмейді.
+  var ops = (t.options || []).filter(function (o) { return String(o.text || '').trim() || String(o.html || '').trim() || o.image; });
   if (!ops.length) return '';
   var known = ops.every(function (o) { return isNum(o.picks); });
   var total = known ? ops.reduce(function (a, o) { return a + o.picks; }, 0) : 0;
@@ -670,11 +671,10 @@ function stPanel(e, i) {
     }).join('') + '</table></div>' : '') +
     retakeListHTML(e) +
     (F.combo !== 'all' && m.note ? mentorHTML('Комбинация бойынша талдау', m.note) : '') +
-    mentorHTML('Комбинациялар бойынша талдау', F.combo === 'all' ? e.data.mentor.combosAnalysis : '') +
     (tasks.length ? '<div class="tasks"><p class="blockTitle">Қиын болған тапсырмалар <small>' + tasks.length + '</small></p>' + tasks.map(taskHTML).join('') + '</div>'
       : e.data.hardTasks === null && e.data.taskCount ? '<div class="tasks" data-lazy-tasks="' + esc(e.id) + '"><p class="blockTitle">Қиын болған тапсырмалар <small>' + e.data.taskCount + '</small></p><p class="meta lazyNote">Жүктелуде…</p></div>' : '') +
     (e.data.topics && e.data.topics.length ? '<p class="meta">Тақырыптар: ' + e.data.topics.map(esc).join(' · ') + '</p>' : '') +
-    mentorHTML('Мұғалімге қорытынды', e.data.mentor.summary) + mentorHTML('Келесі аптаға ұсыныс', e.data.mentor.recommendation, 'tips') +
+    mentorHTML('Келесі аптаға ұсыныс', e.data.mentor.recommendation, 'tips') +
     metaLine(e) + ackInline(e) + '</div>' + photoHTML(e.teacher, e.subject, i);
 }
 /** Комбинацияның топтары (платформа импортындағы топ → комбинация сәйкестігі бойынша). */

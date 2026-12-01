@@ -242,8 +242,8 @@ function lsForm(d) {
       var shared = (l.combos || []).length > 1;
       return '<div class="aLesson' + (l.excluded ? ' excluded' : '') + '"><div class="aRow"><b class="aNum">' + (i + 1) + '</b>' +
         (l.source && l.source !== 'manual' ? '<span class="chip">' + esc(l.source === 'sapaline' ? 'SapaLine' : 'JSON') + (l.sourceId ? ' #' + esc(l.sourceId) : '') + '</span>' : '<span class="chip">қолмен</span>') +
-        inp(p + '.date', l.date, { label: 'Күні', ph: 'ЖЖЖЖ-АА-КК' }) + inp(p + '.topic', l.topic, { label: 'Тақырып', cls: 'grow' }) + (l.agym ? '<span class="aSrc">SapaLine ағымы: ' + esc(l.agym) + '</span>' : '') + '</div>' +
-        '<div class="aRow"><span class="aField"><span>Комбинация(лар) ' + (i === 0 ? comboToggleBtn() : '') + '</span>' + comboChecks(p + '.combos', l.combos) + '</span>' +
+        inp(p + '.date', l.date, { label: 'Күні', ph: 'ЖЖЖЖ-АА-КК' }) + inp(p + '.topic', l.topic, { label: 'Тақырып (міндетті емес)', cls: 'grow' }) + (l.agym ? '<span class="aSrc">SapaLine ағымы: ' + esc(l.agym) + '</span>' : '') + '</div>' +
+        '<div class="aRow"><span class="aField"><span>Комбинация(лар), міндетті емес ' + (i === 0 ? comboToggleBtn() : '') + '</span>' + comboChecks(p + '.combos', l.combos) + '</span>' +
         inp(p + '.present', l.present, { label: 'Қатысқан', num: true }) + inp(p + '.total', l.total, { label: 'Жалпы', num: true }) + inp(p + '.attendancePct', l.attendancePct, { label: 'немесе қатысым %', num: true }) +
         inp(p + '.liked', l.liked, { label: 'Ұнады', num: true }) + inp(p + '.avg', l.avg, { label: 'Орташа', num: true }) + inp(p + '.disliked', l.disliked, { label: 'Ұнамады', num: true }) + '</div>' +
         '<div class="aRow"><span class="aField"><span>Түсіну деңгейі (жауап саны)</span><span class="aRow tight">' + UNDERSTANDING.map(function (c) { return inp(p + '.understanding.' + c.key, (l.understanding || {})[c.key], { label: c.label, num: true }); }).join('') + '</span></span></div>' +
@@ -292,24 +292,21 @@ function stForm(d) {
         inp(p + '.score', c.score, { label: 'Ортақ балл', num: true }) + inp(p + '.max', c.max, { label: 'Макс.', num: true }) + inp(p + '.submitted', c.submitted, { label: 'Тапсырды', num: true }) +
         (hasStudents ? '' : inp(p + '.retakeCount', c.retakeCount, { label: 'Қайта тапсыру саны', num: true }) + inp(p + '.retakeBase', c.retakeBase, { label: 'Оқушы саны', num: true }) + inp(p + '.retakePct', c.retakePct, { label: 'немесе %', num: true })) +
         (c.fromPlatform ? '<span class="chip">балл платформадан</span>' : '') + '<button class="aBtn ghost danger" type="button" data-del="combos.' + i + '">✕</button></div>' +
-        ta(p + '.note', c.note, { label: 'Осы комбинация бойынша талдау', rows: 2 });
+        ta(p + '.note', c.note, { label: 'Осы комбинация бойынша талдау (міндетті емес)', rows: 2 });
     }).join('') + '<div class="aRow"><button class="aBtn" type="button" data-add="combos">+ Комбинация</button>' + comboToggleBtn() + '</div></div>' +
     '<div class="aCard liveSum" id="liveSum">' + stSummary(d) + '</div>' +
     '<div class="aCard"><h3>Қиын тапсырмалар <small>' + (d.hardTasks || []).length + '</small></h3><p class="aHint">Саны шектелмейді. Мәтінде: жаңа жол — абзац, H_2SO_4, x^2, x^{n+1}, **қалың**. Платформадан келген формулалар (MathML) сақталады.</p>' +
     (d.hardTasks || []).map(function (t, i) {
       var p = 'data.hardTasks.' + i;
-      return '<div class="aLesson"><div class="aRow"><b class="aNum">' + (i + 1) + '</b>' + inp(p + '.variant', t.variant, { label: 'Нұсқа', num: true }) + inp(p + '.q', t.q, { label: '№', num: true }) + inp(p + '.wrongPct', t.wrongPct, { label: 'Қате %', num: true }) + inp(p + '.topic', t.topic, { label: 'Тақырып', cls: 'grow' }) +
+      return '<div class="aLesson"><div class="aRow"><b class="aNum">' + (i + 1) + '</b>' + inp(p + '.variant', t.variant, { label: 'Нұсқа', num: true }) + inp(p + '.q', t.q, { label: '№', num: true }) + inp(p + '.wrongPct', t.wrongPct, { label: 'Қате %', num: true }) + inp(p + '.topic', t.topic, { label: 'Тақырып (міндетті емес)', cls: 'grow' }) +
         (t.fromPlatform ? '<span class="chip">платформа</span>' : '') + '<button class="aBtn ghost" type="button" data-move="' + i + ':-1">↑</button><button class="aBtn ghost" type="button" data-move="' + i + ':1">↓</button><button class="aBtn ghost danger" type="button" data-del="hardTasks.' + i + '">✕</button></div>' +
         inp(p + '.title', t.title, { label: 'Қысқа атауы (міндетті емес)', cls: 'wide' }) +
         (t.html ? '<div class="aField wide"><span>Платформадағы мәтін (формуламен)</span><div class="aPreview rich">' + t.html + '</div><button class="aBtn ghost" type="button" data-drop-html="' + i + '">Формуласыз мәтінмен ауыстыру</button></div>' : ta(p + '.text', t.text, { label: 'Есеп мәтіні', rows: 4 })) +
         ta(p + '.images', t.images, { label: 'Сурет сілтемелері (әр жолға біреу)', rows: 1, lines: true }) +
         (t.options && t.options.length || t.pairs && t.pairs.length ? '<div class="aField wide"><span>Жауап нұсқалары (платформадан, сайтта көрсетіледі)</span><div class="aPreview">' + optionsHTML(t) + pairsHTML(t) + '</div></div>' : '') +
-        ta(p + '.explanation', t.explanation, { label: 'Түсіндірме', rows: 3 }) + '</div>';
+        ta(p + '.explanation', t.explanation, { label: 'Түсіндірме (міндетті емес)', rows: 3 }) + '</div>';
     }).join('') + '<button class="aBtn" type="button" data-add="hardTasks">+ Тапсырма</button></div>' +
-    '<div class="aCard"><h3>Ментор</h3>' + ta('data.topics', d.topics, { label: 'Тақырыптар (әр жолға біреу)', rows: 2, lines: true }) +
-    ta('data.mentor.combosAnalysis', (d.mentor || {}).combosAnalysis, { label: 'Комбинациялар бойынша жалпы талдау', rows: 3 }) +
-    ta('data.mentor.summary', (d.mentor || {}).summary, { label: 'Мұғалімге қорытынды', rows: 3 }) +
-    ta('data.mentor.recommendation', (d.mentor || {}).recommendation, { label: 'Келесі аптаға ұсыныс', rows: 4 }) + '</div>';
+    '<div class="aCard"><h3>Ментор</h3>' + ta('data.mentor.recommendation', (d.mentor || {}).recommendation, { label: 'Келесі аптаға ұсыныс', rows: 5 }) + '</div>';
 }
 /** Қайта тапсыру: балл шегі (≤ шек) және платформа тізімінен шыққан оқушылар; ментор біреуін алып тастай алады. */
 function retakeEditor(d) {
