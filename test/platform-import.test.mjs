@@ -36,7 +36,9 @@ before(async () => {
     if (/^\/v3\/headteacher\/groups\/g[12]\/themes\/t3\/lessons\/summary$/.test(u)) return send([{ id: 'L2', name: 'Бақылау', rating: true, ratingTaskType: 'AILYK_TEST', maxScore: 40 }]);
     if (/^\/v1\/headteacher\/groups\/g[12]\/themes\?month=5&week=4$/.test(u)) return send({ themes: [{ themeId: 't2', themeName: 'АЙЛЫҚ ТЕСТ', month: 5, week: 4 }] });
     if (/^\/v1\/headteacher\/groups\/g[12]\/themes/.test(u)) return send({ themes: [] });
-    if (/^\/v3\/headteacher\/groups\/g[12]\/themes\/t2\/lessons\/summary$/.test(u)) return send([{ id: 'L2', name: 'Химия АТ 5', rating: true, ratingTaskType: 'AILYK_TEST', maxScore: 40 }]);
+    // Бір тақырыпта екі айлық тест сабағы: прокторинг нұсқасын 2 оқушы ғана (0 балл) жазған — көбі жазғаны таңдалуы керек.
+    if (/^\/v3\/headteacher\/groups\/g[12]\/themes\/t2\/lessons\/summary$/.test(u)) return send([{ id: 'L4', name: 'Химия АТ 5 (ПРОКТОРИНГ)', rating: true, ratingTaskType: 'AILYK_TEST', maxScore: 40 }, { id: 'L2', name: 'Химия АТ 5', rating: true, ratingTaskType: 'AILYK_TEST', maxScore: 40 }]);
+    if (/^\/v2\/headteacher\/groups\/g[12]\/lessons\/L4\/progresses$/.test(u)) return send([{ status: 'SUCCESS', score: 0, studentId: 'x1', studentFirstname: 'А', studentLastname: 'Б', quizQuestionIds: [], questionPassingDtos: [] }, { status: 'SUCCESS', score: 0, studentId: 'x2', studentFirstname: 'В', studentLastname: 'Г', quizQuestionIds: [], questionPassingDtos: [] }]);
     const pa = /^\/v2\/headteacher\/groups\/(g[12])\/lessons\/L2\/progresses$/.exec(u);
     if (pa) return send(progresses(pa[1]).map((x) => ({ ...x, score: x.score === 20 ? 40 : 30 })));
     if (u === '/v1/lessons/L2/info') return send({ variants: [{ variantedLessonId: 'V1', variant: 1 }] });
