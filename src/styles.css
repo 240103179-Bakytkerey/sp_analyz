@@ -926,3 +926,9 @@ code{font-size:12px}
 .act[data-seam-top]>.pin::before{top:0;background:linear-gradient(to bottom,color-mix(in oklab,var(--prevbg) 50%,var(--bgc)),color-mix(in oklab,var(--prevbg) 28%,var(--bgc)) 30%,color-mix(in oklab,var(--prevbg) 10%,var(--bgc)) 62%,var(--bgc))}
 .act[data-seam-bottom]>.pin::after{bottom:0;background:linear-gradient(to top,color-mix(in oklab,var(--nextbg) 50%,var(--bgc)),color-mix(in oklab,var(--nextbg) 28%,var(--bgc)) 30%,color-mix(in oklab,var(--nextbg) 10%,var(--bgc)) 62%,var(--bgc))}
 .act[data-seam-top]>.pin,.act[data-seam-bottom]>.pin{isolation:isolate}
+/* Сурет әрқашан анализдің басында, мәтіннің қасында: ұзын анализде (кең тапсырмалар) бағаннан түсіп, астына кетпейді */
+@media (min-width:761px){
+  .act.teacher .row{flex-wrap:nowrap}
+  .act.teacher .textCol{flex:1 1 0}
+  .act.teacher .photoCol{flex:0 1 clamp(220px,30vw,440px)}
+}
