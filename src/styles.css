@@ -982,3 +982,12 @@ code{font-size:12px}
 .aTable .aChk input{width:17px;height:17px;accent-color:#e5484d;cursor:pointer}
 .aTable tr.aSel td{background:color-mix(in oklab,#e5484d 12%,transparent)}
 .bulkBar{align-items:center;gap:10px;margin:4px 0 10px}
+
+/* БТ · мұғалімнің көрінісі: комбинация нәтижесінің ішінде өз пәні */
+.btSubjBox{max-width:560px;margin-top:16px;padding:16px 18px;border-radius:18px;border:1px solid color-mix(in oklab,var(--fgc) 18%,transparent);background:color-mix(in oklab,var(--fgc) 5%,transparent)}
+.btSubjScore{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:6px 0 4px}
+.btSubjScore b{font-family:var(--font-display);font-size:clamp(34px,4vw,46px);line-height:1}
+.btSubjScore>span:not(.btSubjDyn){font-family:var(--font-display);font-size:20px;opacity:.7}
+.btSubjScore small{font-size:12.5px;opacity:.75}
+.btSubjScore .btSubjDyn{flex-basis:100%;font-family:inherit;font-size:inherit;opacity:1}
+.btSubjBox .blockTitle.sub{margin-top:14px}

@@ -296,3 +296,15 @@ test('Бірнеше есепті өшіру: тек әкімші, жариял�
   const audit = await call(A.audit, { cookie: admin });
   assert.ok(audit.body.audit.some((a) => a.entity_id === p1 && a.action === 'delete') || audit.body.audit.some((a) => JSON.stringify(a).includes(p1)));
 });
+
+test('БТ: пән таңдалса — тек сол пән жазылған комбинациялар, әрқайсысында жалпы нәтиже мен ТОП-3', async () => {
+  for (const [scope, subj] of [['c_bh', 'biology'], ['c_biogeo', 'biology'], ['c_fizmat', 'physics']]) {
+    const r = await call(A.reports, { method: 'POST', cookie: mentor, body: { type: 'bt', stream_id: 'sp3', scope, period: { month: 8 }, data: fullBT({ overall: { avg: 70, max: 140, min: 30 }, top3: [{ name: 'Оқушы ' + scope, score: 120 }], subjects: [{ subjectId: subj, avg: 30, max: 50, min: 10 }] }) } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal((await call(A.reports, { method: 'POST', url: '/api/reports?action=publish', cookie: mentor, body: { id: r.body.report.id, version: r.body.report.version } })).status, 200);
+  }
+  const v = await call(A.view, { cookie: viewer, url: '/api/view?type=bt&stream=sp3&subject=biology&period=' + encodeURIComponent('bt-8-ай БТ') });
+  assert.equal(v.status, 200, JSON.stringify(v.body));
+  assert.deepEqual(v.body.bt.map((b) => b.scope.code).sort(), ['БИОГЕО', 'БИОХИМ']);
+  assert.ok(v.body.bt.every((b) => b.overall.avg === 70 && b.top3.length === 1 && b.subjects.length === 1 && b.subjects[0].subjectId === 'biology'));
+});

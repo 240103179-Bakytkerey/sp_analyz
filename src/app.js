@@ -747,6 +747,29 @@ function btSubjectAct(b, s, i) {
     (t || !s.extra ? photoHTML(t, s.subjectId ? subjOf(s.subjectId) : fake, i) : photoHTML(null, fake, i)) + ACT_CLOSE;
 }
 
+/** Мұғалімнің көрінісі: бір комбинацияның БТ нәтижесі — алдымен комбинацияның жалпы орта балы мен ТОП-3, сосын өз пәні. */
+function btTeacherAct(b, s, i) {
+  var t = s.teacher, o = b.overall || {};
+  var fake = { id: s.subjectId || s.label, glyph: s.glyph || (s.label || '').slice(0, 2) };
+  var combo = b.scope ? b.scope.code : 'Барлық комбинация';
+  return actOpen(i, ' data-bt-subj="' + esc(b.id + ':' + (s.subjectId || s.label)) + '" id="r-' + esc(b.id) + '"', s.subjectId || 'all') + '<div class="textCol">' +
+    '<div class="badges"><span class="pill solid">' + esc(combo) + '</span><span class="pill ghost">БТ · ' + esc(b.period.label) + '</span><span class="pill ghost">' + esc(b.stream.name) + '</span><span class="pill line">' + esc(s.label) + '</span>' +
+    (b.draft ? '<span class="pill draftPill">Жоба · жарияланбаған</span>' : '') + '</div>' +
+    '<h2 class="name">' + esc(b.stream.short) + ' <i>|</i> ' + esc(combo) + '</h2>' +
+    '<div class="pctRow"><span class="pctNum">' + fmtNum(o.avg) + '</span><span class="pctSign">' + (isNum(o.max) ? '/' + fmtNum(o.max) : '') + '</span><span class="pctCap">комбинацияның<br>орта балы</span></div>' +
+    (isNum(o.avg) && isNum(o.max) && o.max > 0 ? '<div class="pctTrack"><div class="pctFill" style="--pct:' + (100 * o.avg / o.max).toFixed(2) + '"></div></div>' : '') +
+    '<div class="dynRow">' + dynChip(b.dynamics, b.dynamics && b.dynamics.score, { big: true, bt: true }) + '</div>' +
+    '<p class="meta">' + (isNum(b.participants) ? fmtInt(b.participants) + ' оқушы тапсырды' : '') + (isNum(o.min) ? (isNum(b.participants) ? ' · ' : '') + 'ең төменгі балл ' + fmtNum(o.min) : '') + '</p>' +
+    (b.top3.length ? '<div class="mentorBlock"><p class="blockTitle">Комбинация бойынша ТОП-3</p>' + topList(b.top3) + '</div>' : '') +
+    '<div class="btSubjBox"><p class="blockTitle">' + esc(s.label) + ' бойынша' + (t ? ' · ' + esc(t.name) : '') + '</p>' +
+    '<div class="btSubjScore"><b>' + fmtNum(s.avg) + '</b>' + (isNum(s.max) ? '<span>/' + fmtNum(s.max) + '</span>' : '') + '<small>пәннің орта балы' + (isNum(s.min) ? ' · ең төменгі ' + fmtNum(s.min) : '') + '</small>' +
+    '<span class="btSubjDyn">' + dynChip(s.dynamics, s.dynamics && s.dynamics.score, { bt: true }) + '</span></div>' +
+    (s.top3.length ? '<p class="blockTitle sub">Пән бойынша ТОП-3</p>' + topList(s.top3) : '') +
+    (s.hardTopics.length ? '<p class="blockTitle sub">Қиындықтар</p><ul class="plain">' + s.hardTopics.map(function (x) { return '<li>' + inline(x) + '</li>'; }).join('') + '</ul>' : '') + '</div>' +
+    mentorHTML('Ұсыныс', s.recommendation, 'tips') + btMeta(b) + '</div>' +
+    photoHTML(t, s.subjectId ? subjOf(s.subjectId) : fake, i) + ACT_CLOSE;
+}
+
 /* ---------- outro ---------- */
 function outroHTML(theme, stats) {
   return '<section class="act outro" data-theme="' + theme + '"><div class="pin"><div class="ambient"></div><div class="outroRing"></div><div class="flow">' +
@@ -809,6 +832,8 @@ function renderActs() {
       if (v.bt.length) {
         html += btRosterHTML(v.bt, period);
         v.bt.forEach(function (b) {
+          // Пән таңдалса: әр комбинацияға бір бөлім — комбинацияның жалпы нәтижесі (орта балл, ТОП-3) және өз пәні.
+          if (F.subject !== 'all') { b.subjects.forEach(function (s) { panels.push(b.id + ':' + (s.subjectId || s.label)); html += btTeacherAct(b, s, i++); }); return; }
           panels.push(b.id); html += btOverallAct(b, i++);
           b.subjects.forEach(function (s) { panels.push(b.id + ':' + (s.subjectId || s.label)); html += btSubjectAct(b, s, i++); });
         });
@@ -850,7 +875,16 @@ function btRosterHTML(list, period) {
     '<p class="rosterEyebrow">БТ · ' + esc(period) + '</p><h2 class="rosterTitle">Нәтижелер</h2>' +
     '<p class="rosterHint">Жалпы есепті немесе өз пәніңізді таңдаңыз. Бір БТ есебі барлық пәнге ортақ: әр мұғалім өз пәнінің нәтижесін және жалпы контекстті көреді.</p>' +
     comboChips(combosIn) +
-    list.map(function (b) {
+    // Пән таңдалса: әр комбинацияға бір жол, бір торда (бөлім реті renderActs-пен бірдей).
+    (F.subject !== 'all' ? '<div class="rosterGrid">' + list.map(function (b) {
+        return b.subjects.map(function (s) {
+          var x = { label: (b.scope ? b.scope.code : 'Барлық комбинация'), sub: b.stream.short + ' · ' + s.label, idx: i++ };
+          return '<button class="rosterItem" type="button" data-go="' + x.idx + '"><span class="rosterNum">' + pad2(x.idx) + '</span><span class="rosterPh"><b>' + esc(s.glyph || s.label.slice(0, 2)) + '</b></span>' +
+            '<span class="rosterTxt"><span class="rosterName">' + esc(x.label) + '</span><span class="rosterCode">' + esc(x.sub) + '</span></span>' +
+            '<span class="rosterMetrics"><span>Комб. <b>' + fmtNum(b.overall && b.overall.avg) + '</b></span><span>Пән <b>' + fmtNum(s.avg) + '</b></span></span><span class="rosterGo" aria-hidden="true">→</span></button>';
+        }).join('');
+      }).join('') + '</div>' : '') +
+    (F.subject !== 'all' ? [] : list).map(function (b) {
       var items = [{ label: 'Жалпы нәтиже', sub: (b.scope ? b.scope.code + ' · ' : '') + b.stream.short, metric: fmtNum(b.overall && b.overall.avg), idx: i++, glyph: 'БТ' }];
       b.subjects.forEach(function (s) { items.push({ label: s.teacher ? s.teacher.name : s.label, sub: s.label + ' · ' + b.stream.short, metric: fmtNum(s.avg) + (isNum(s.max) ? '<small>/' + fmtNum(s.max) + '</small>' : ''), idx: i++, photo: s.teacher && s.teacher.photo, glyph: s.glyph || s.label.slice(0, 2) }); });
       return '<p class="rosterGroup"><span>' + esc(b.stream.name) + (b.scope ? ' · ' + esc(b.scope.code) : '') + '</span></p><div class="rosterGrid">' + items.map(function (x) {
