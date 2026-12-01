@@ -362,7 +362,7 @@ function scopeName(scope) {
   return scope === 'all' || !scope ? 'Барлық комбинация' : (comboOf(scope) || {}).code || scope;
 }
 function emptyCore(core) { return { core: core, comparable: true, combos: [], hardTopics: [], recommendation: '' }; }
-/** Негізгі пән (МС / ТАРИХ): комбо бойынша ортақ балл → жалпысы өзі есептеледі; санақтар, қиындықтар, ұсыныс. */
+/** Негізгі пән (МС / ТАРИХ): комбо бойынша ортақ балл → жалпысы өзі есептеледі; санақтар, жалпылама талдау, ұсыныс. */
 function btCoreForm(d, core) {
   var def = BT_CORE[core];
   return '<div class="aCard"><h3>' + esc(def.code) + ' · комбо бойынша</h3><p class="aHint">Әр комбинацияның осы пән бойынша ортақ балын жазыңыз (максимал ' + def.max + '). Жалпы ортақ балл — комбинациялардың ортақ балдарының орташасы, өзі есептеледі.</p>' +
@@ -375,7 +375,7 @@ function btCoreForm(d, core) {
     }).join('') + '<div class="aRow"><button class="aBtn" type="button" data-add="core-combos">+ Комбинация</button></div>' +
     '<label class="aCheck"><input type="checkbox" data-bool="data.comparable"' + (d.comparable !== false ? ' checked' : '') + '>Алдыңғы БТ-мен салыстыруға жарамды</label></div>' +
     '<div class="aCard liveSum" id="liveSum">' + coreSummary(d) + '</div>' +
-    '<div class="aCard"><h3>Қиындықтар мен ұсыныс</h3>' + ta('data.hardTopics', d.hardTopics, { label: 'Қиындықтар (әр жолға біреу)', rows: 3, lines: true }) + ta('data.recommendation', d.recommendation, { label: 'Ұсыныс', rows: 4 }) + '</div>';
+    '<div class="aCard"><h3>Жалпылама талдау мен ұсыныс</h3>' + ta('data.hardTopics', d.hardTopics, { label: 'Жалпылама талдау', rows: 4, lines: true, hint: 'Әр жол — абзац; «- » — тармақ.' }) + ta('data.recommendation', d.recommendation, { label: 'Ұсыныс', rows: 4 }) + '</div>';
 }
 function coreSummary(d) {
   var core = edScope().slice(5), def = BT_CORE[core] || { max: '' }, avg = btCoreAvg(d);
@@ -395,7 +395,7 @@ function btForm(d) {
       return '<div class="aLesson"><div class="aRow"><b class="aNum">' + (i + 1) + '</b>' + (s.subjectId || !s.label ? sel(p + '.subjectId', s.subjectId || '', [['', '— пән —']].concat(subjOpts()), { label: 'Пән' }) : inp(p + '.label', s.label, { label: 'Қосымша көрсеткіш атауы' })) +
         inp(p + '.avg', s.avg, { label: 'Ортақ балл', num: true }) + inp(p + '.max', s.max, { label: 'Макс.', num: true }) + inp(p + '.min', s.min, { label: 'Мин.', num: true }) + '<button class="aBtn ghost danger" type="button" data-del="subjects.' + i + '">✕</button></div>' +
         '<p class="aSrc">Пән бойынша ТОП-3</p>' + topRows(p + '.top3', s.top3) +
-        ta(p + '.hardTopics', s.hardTopics, { label: 'Қиындықтар (әр жолға біреу)', rows: 2, lines: true }) + ta(p + '.recommendation', s.recommendation, { label: 'Ұсыныс', rows: 2 }) + '</div>';
+        ta(p + '.hardTopics', s.hardTopics, { label: 'Жалпылама талдау', rows: 3, lines: true, hint: 'Әр жол — абзац; «- » — тармақ.' }) + ta(p + '.recommendation', s.recommendation, { label: 'Ұсыныс', rows: 2 }) + '</div>';
     }).join('') + '<div class="aRow"><button class="aBtn" type="button" data-add="subjects">+ Пән</button><button class="aBtn" type="button" data-add="subjects-extra">+ Қосымша көрсеткіш (мысалы ОС)</button><button class="aBtn ghost" type="button" data-a="bt-all-subjects">Ағымның барлық пәнін қосу</button></div></div>';
 }
 function liveUpdate() {
